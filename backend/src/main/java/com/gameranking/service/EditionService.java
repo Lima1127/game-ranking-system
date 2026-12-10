@@ -9,6 +9,7 @@ import com.gameranking.domain.enums.UserRole;
 import com.gameranking.domain.model.Edition;
 import com.gameranking.domain.model.Obligation;
 import com.gameranking.domain.model.User;
+import com.gameranking.notification.PortalNotifications;
 import com.gameranking.repository.CompletionRepository;
 import com.gameranking.repository.CompletionUpdateRequestRepository;
 import com.gameranking.repository.EditionRepository;
@@ -57,6 +58,7 @@ public class EditionService {
     private final ObligationRepository obligationRepository;
     private final UserRepository userRepository;
     private final AdminAuditLogService adminAuditLogService;
+    private final PortalNotifications portalNotifications;
 
     @Transactional(readOnly = true)
     public List<EditionResponse> list() {
@@ -140,6 +142,7 @@ public class EditionService {
                         + abertas.size() + "."
         );
 
+        portalNotifications.edicaoVirada(current.getId(), current.getName(), next.getName(), next.getStartsAt(), next.getEndsAt());
         return EditionResponse.from(next);
     }
 

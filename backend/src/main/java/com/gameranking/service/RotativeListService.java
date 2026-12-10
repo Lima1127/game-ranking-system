@@ -1,5 +1,7 @@
 package com.gameranking.service;
 
+import com.gameranking.notification.PortalNotifications;
+
 import com.gameranking.common.exception.BusinessException;
 import com.gameranking.common.exception.NotFoundException;
 import com.gameranking.domain.enums.RotativeReviewBand;
@@ -53,6 +55,7 @@ public class RotativeListService {
     private final UserRepository userRepository;
     private final GameService gameService;
     private final AdminAuditLogService adminAuditLogService;
+    private final PortalNotifications portalNotifications;
 
     @Transactional(readOnly = true)
     public List<RotativeListEntryResponse> list(UUID editionId) {
@@ -118,6 +121,7 @@ public class RotativeListService {
                 "Lista #" + nextRound + " sorteada da Steam com " + created.size() + " jogos"
                         + (flagged > 0 ? " (" + flagged + " com tags marcadas)" : "") + "."
                         + (warning != null ? " " + warning : ""));
+        portalNotifications.listaRotativaSorteada(nextRound, created.stream().map(entry -> entry.getGame().getName()).toList());
 
         return new RotativeListGenerationResponse(nextRound, 0, created.size(), created.size(), warning);
     }
