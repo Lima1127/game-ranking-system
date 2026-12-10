@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, Calculator, Check, ClipboardList, KeyRound, Pencil, PlusCircle, Search, Send, Shield, ShieldCheck, Shuffle, Trash2, UserCog, X } from 'lucide-react';
+import { AtSign, CalendarClock, CalendarDays, Calculator, Check, ClipboardList, KeyRound, Pencil, PlusCircle, Search, Send, Shield, ShieldCheck, Shuffle, Trash2, Upload, UserCog, X } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { isStaffRole, roleLabel } from '../utils/roles';
@@ -37,8 +37,13 @@ const TIPOS = {
   PASSWORD_RESET_COMPLETED: { rotulo: 'Senha redefinida com código', grupo: 'usuarios', icone: KeyRound, cor: VERDE },
   STEAM_LINKED: { rotulo: 'Conta Steam conectada', grupo: 'usuarios', icone: ShieldCheck, cor: VERDE },
   STEAM_UNLINKED: { rotulo: 'Conta Steam desconectada', grupo: 'usuarios', icone: ShieldCheck, cor: CINZA },
+  DISCORD_LINKED: { rotulo: 'Discord conectado', grupo: 'usuarios', icone: AtSign, cor: VERDE },
+  DISCORD_UNLINKED: { rotulo: 'Discord desconectado', grupo: 'usuarios', icone: AtSign, cor: CINZA },
   ROTATIVE_LIST_DRAWN: { rotulo: 'Lista rotativa sorteada da Steam', grupo: 'sistema', icone: Shuffle, cor: AZUL },
   ROTATIVE_GAME_REROLLED: { rotulo: 'Jogo da lista rotativa trocado', grupo: 'sistema', icone: Shuffle, cor: CINZA },
+  ROTATIVE_LIST_GENERATED: { rotulo: 'Lista rotativa montada pelo arquivo', grupo: 'sistema', icone: Shuffle, cor: AZUL },
+  ROTATIVE_SOURCE_UPLOADED: { rotulo: 'Arquivo-base da lista rotativa enviado', grupo: 'sistema', icone: Upload, cor: CINZA },
+  GAME_RELEASE_YEAR_CHANGED: { rotulo: 'Ano de lançamento alterado', grupo: 'sistema', icone: CalendarDays, cor: CINZA },
   EDITION_RECALCULATED: { rotulo: 'Pontos da edição recalculados', grupo: 'sistema', icone: Calculator, cor: CINZA },
   EDITION_ROLLOVER: { rotulo: 'Virada de edição', grupo: 'sistema', icone: CalendarClock, cor: AMBAR },
 };

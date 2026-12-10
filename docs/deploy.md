@@ -115,6 +115,7 @@ Se o Neon já tiver tabelas, nada é enviado e o script mostra o que existe lá:
    | `DISCORD_ADMIN_WEBHOOK_URL` | (opcional) webhook do canal da **administração** no Discord. Ver [discord.md](discord.md) |
    | `DISCORD_PUBLIC_WEBHOOK_URL` | (opcional) webhook do canal **público** da galera. Ver [discord.md](discord.md) |
    | `DISCORD_STAFF_ROLE_ID` | (opcional) ID do cargo da equipe no Discord, marcado nos pedidos para aprovar |
+   | `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | (opcional) aplicativo do Discord para o botão "Conectar Discord" (marcar os jogadores). Ver [discord.md](discord.md) |
 
    ```powershell
    $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)

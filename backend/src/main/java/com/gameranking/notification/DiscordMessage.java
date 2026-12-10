@@ -15,6 +15,7 @@ import java.util.List;
  * @param miniatura    imagem pequena no canto (opcional, ex.: capa do jogo na Steam)
  * @param campos       pares nome/valor exibidos abaixo do texto (opcional)
  * @param chamarEquipe marca o cargo da equipe no Discord (so no canal da administracao, se configurado)
+ * @param marcados     IDs do Discord das pessoas a marcar (@nome). So entram quem vinculou e deixou as marcacoes ligadas.
  */
 @Builder
 public record DiscordMessage(
@@ -24,8 +25,23 @@ public record DiscordMessage(
         String link,
         String miniatura,
         @Singular("campo") List<Campo> campos,
-        boolean chamarEquipe
+        boolean chamarEquipe,
+        @Singular("marcar") List<String> marcados
 ) {
+
+    /**
+     * Uma pessoa citada num aviso: o nome sempre aparece; o ID do Discord so vem quando ela vinculou
+     * a conta e deixou as marcacoes ligadas (ver User#discordMentionId).
+     */
+    public record Pessoa(String nome, String discordId) {
+        public static Pessoa de(com.gameranking.domain.model.User user) {
+            return new Pessoa(user.getDisplayName(), user.discordMentionId());
+        }
+
+        public static Pessoa semDiscord(String nome) {
+            return new Pessoa(nome, null);
+        }
+    }
 
     public record Campo(String nome, String valor, boolean emLinha) {
     }

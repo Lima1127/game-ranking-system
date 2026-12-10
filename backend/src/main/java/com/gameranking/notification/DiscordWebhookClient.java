@@ -111,13 +111,33 @@ public class DiscordWebhookClient {
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("username", "Reviradão");
         boolean marcarCargo = mensagem.chamarEquipe() && cargoEquipeId != null && !cargoEquipeId.isBlank();
+        // So marca IDs com formato de ID do Discord, sem repetir (limite do Discord: 100).
+        List<String> pessoas = mensagem.marcados().stream()
+                .filter(id -> id != null && DiscordOAuthClient.DISCORD_ID.matcher(id).matches())
+                .distinct()
+                .limit(100)
+                .toList();
+
+        // A marcacao so notifica quando esta no texto da mensagem (fora do cartao/embed).
+        List<String> marcacoes = new ArrayList<>();
         if (marcarCargo) {
-            corpo.put("content", "<@&" + cargoEquipeId.trim() + ">");
+            marcacoes.add("<@&" + cargoEquipeId.trim() + ">");
         }
-        // Nunca deixa o texto marcar @everyone ou pessoas sem querer; so o cargo da equipe, quando pedido.
-        corpo.put("allowed_mentions", marcarCargo
-                ? Map.of("parse", List.of(), "roles", List.of(cargoEquipeId.trim()))
-                : Map.of("parse", List.of()));
+        pessoas.forEach(id -> marcacoes.add("<@" + id + ">"));
+        if (!marcacoes.isEmpty()) {
+            corpo.put("content", String.join(" ", marcacoes));
+        }
+
+        // Nunca deixa o texto marcar @everyone ou alguem sem querer: so o cargo e as pessoas pedidas.
+        Map<String, Object> permitidas = new LinkedHashMap<>();
+        permitidas.put("parse", List.of());
+        if (marcarCargo) {
+            permitidas.put("roles", List.of(cargoEquipeId.trim()));
+        }
+        if (!pessoas.isEmpty()) {
+            permitidas.put("users", pessoas);
+        }
+        corpo.put("allowed_mentions", permitidas);
         corpo.put("embeds", List.of(embed));
         return corpo;
     }

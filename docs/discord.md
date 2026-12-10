@@ -23,14 +23,21 @@ Cada canal é independente: sem o webhook configurado, aquele canal fica desliga
 
 ### Canal público (`DISCORD_PUBLIC_WEBHOOK_URL`)
 
-| Aviso | Quando |
-|---|---|
-| 🏁 Fulano zerou X! / 🏆 platinou / 🔥 participou do Hype | pedido aprovado: pontos, regras (🚀🐶🔄...), horas, capa da Steam e obrigação cumprida |
-| 👑 Assumiu a liderança / 📈 Mudança no pódio | novo líder, ou alguém entrou no top 3 |
-| 🎯 Nova obrigação | alguém obriga outro jogador a zerar um jogo |
-| ❌ Recusou / 🏳️ Desistiu / 🌓 Entregou pela metade | obrigação recusada (−3), abandonada (−3) ou parcial (−1) |
-| 🎲 Lista rotativa sorteada | nova rodada da lista, com os jogos |
-| 🗓️ Edição encerrada | virada de edição, com campeão, pódio e a nova edição |
+| Aviso | Quando | Marca (@) quem? |
+|---|---|---|
+| 🏁 Fulano zerou X! / 🏆 platinou / 🔥 participou do Hype | pedido aprovado: pontos, regras (🚀🐶🔄...), horas, capa da Steam e obrigação cumprida | quem teve o pedido aprovado |
+| 👑 Assumiu a liderança / 📈 Mudança no pódio | novo líder, ou alguém entrou no top 3 | ninguém |
+| ⚔️ Ultrapassagem no ranking | alguém ganhou pontos e passou outros jogadores (qualquer posição; empatar não conta) | quem foi ultrapassado |
+| 🎯 Nova obrigação | alguém obriga outro jogador a zerar um jogo | quem recebeu a obrigação |
+| ✅ Obrigação aceita | o jogador aceita a obrigação | quem deu a obrigação |
+| ❌ Recusou / 🏳️ Desistiu / 🌓 Entregou pela metade | obrigação recusada (−3), abandonada (−3) ou parcial (−1) | quem deu a obrigação |
+| 🎲 Lista rotativa sorteada | nova rodada da lista (sorteio da Steam ou pelo arquivo-base), com os jogos | ninguém |
+| 🔄 Troca na lista rotativa | a equipe troca um jogo da lista por outro | ninguém |
+| 🗓️ Edição encerrada | virada de edição, com campeão, pódio e a nova edição | ninguém |
+
+**Marcações (@):** só são marcados os jogadores que clicaram em **Conectar Discord** no Menu e deixaram
+as **marcações ligadas**. Quem não conectou aparece só pelo nome. Para a marcação notificar, a pessoa
+precisa estar no servidor do Discord e enxergar o canal.
 
 ## Como ligar (passo a passo)
 
@@ -54,7 +61,25 @@ Precisa ter permissão de **Gerenciar webhooks** no servidor.
 
 O bot só consegue marcar esse cargo. Ele nunca marca `@everyone` nem outras pessoas.
 
-### 3. Colocar no Render
+### 3. (Opcional) Botão "Conectar Discord" para marcar os jogadores
+
+É um "aplicativo" no portal de desenvolvedores do Discord. Ele só serve para o jogador provar quem
+ele é no Discord (permissão `identify`). Não é um bot e não precisa entrar no servidor.
+
+1. Acesse https://discord.com/developers/applications e clique em **New Application**. Dê o nome "Reviradão".
+2. No menu da esquerda, **OAuth2**:
+   - Copie o **Client ID**.
+   - Em **Client Secret**, clique em **Reset Secret** e copie. Ele só aparece uma vez.
+   - Em **Redirects**, clique em **Add Redirect** e cole **exatamente**
+     `https://<endereço-do-site>/api/v1/discord/callback`. Use o mesmo começo do `APP_PUBLIC_URL`,
+     por exemplo `https://reviradao.onrender.com/api/v1/discord/callback`. Salve.
+3. O Client ID vai em `DISCORD_CLIENT_ID` e o Client Secret em `DISCORD_CLIENT_SECRET` (passo 4).
+
+> ⚠️ **O Client Secret é um segredo**, como uma senha. Se vazar: **Reset Secret** no portal e troque no Render.
+
+Sem essas duas variáveis, o botão "Conectar Discord" simplesmente não aparece no Menu.
+
+### 4. Colocar no Render
 
 No Render: **serviço → Environment → Add Environment Variable**:
 
@@ -63,14 +88,20 @@ No Render: **serviço → Environment → Add Environment Variable**:
 | `DISCORD_ADMIN_WEBHOOK_URL` | URL do webhook do canal da equipe |
 | `DISCORD_PUBLIC_WEBHOOK_URL` | URL do webhook do canal público |
 | `DISCORD_STAFF_ROLE_ID` | (opcional) ID do cargo da equipe |
+| `DISCORD_CLIENT_ID` | (opcional) Client ID do aplicativo, para o botão "Conectar Discord" |
+| `DISCORD_CLIENT_SECRET` | (opcional) Client Secret do aplicativo |
 
 Salve. O serviço reinicia sozinho. Confira se `APP_PUBLIC_URL` também está preenchido: é ele que faz
 os títulos das mensagens virarem links para o site.
 
-### 4. Testar
+### 5. Testar
 
 Envie um pedido de registro qualquer: em poucos segundos aparece "📥 Novo pedido para aprovar" no
 canal da equipe. Se não aparecer, procure por `Discord` nos **Logs** do Render.
+
+Para o vínculo: no **Menu**, clique em **Conectar Discord → Continuar para o Discord → Autorizar**.
+Você volta para o Menu com "Discord conectado!". Se aparecer erro, confira se o Redirect do passo 3
+está idêntico ao endereço do site.
 
 ## Bom saber
 
@@ -78,8 +109,10 @@ canal da equipe. Se não aparecer, procure por `Discord` nos **Logs** do Render.
   foi salva. Se o Discord estiver fora, o aviso se perde (fica só uma linha no log) e o portal segue normal.
 - **Lembrete das 12h e o Render gratuito:** o servidor dorme após 15 min sem visitas. Dormindo, o
   lembrete não sai. Para ele funcionar todo dia, use o "ping" de [deploy.md](deploy.md#evitar-a-espera-de-1-minuto-opcional).
-- **Pódio depois de reiniciar:** ao ligar, o servidor lê o pódio atual do banco sem avisar nada. Só
-  mudanças a partir daí geram aviso.
+- **Pódio e ultrapassagens depois de reiniciar:** ao ligar, o servidor lê o ranking atual do banco sem
+  avisar nada. Só mudanças a partir daí geram aviso.
+- **O que o portal guarda do Discord:** só o ID e o @usuário. Nenhum token ou senha é salvo. Desconectar
+  apaga os dois.
 - **Coop:** cada jogador do grupo é aprovado separadamente, então cada um ganha sua mensagem de "zerou".
 
 ## Para programadores
@@ -87,7 +120,11 @@ canal da equipe. Se não aparecer, procure por `Discord` nos **Logs** do Render.
 - Código em `backend/src/main/java/com/gameranking/notification/`.
   - `PortalNotifications`: decide o que vira mensagem e o texto (o "cérebro" do bot).
   - `DiscordNotifier`: envia depois do commit, em uma fila única (mantém a ordem).
-  - `PodiumWatcher`: guarda a foto do pódio e compara.
+  - `PodiumWatcher`: guarda a foto do ranking e compara (pódio e ultrapassagens).
+  - `DiscordOAuthClient` + `service/DiscordAccountService`: botão "Conectar Discord" (mesmo esquema do
+    vínculo com a Steam: código de uso único de 10 minutos, guardado só como hash).
+  - Para marcar alguém num aviso novo, passe `DiscordMessage.Pessoa.de(user)`: ela já respeita quem
+    desligou as marcações.
   - `PendingReminderJob`: lembrete diário (`app.discord.reminder-cron`).
 - Quase todos os avisos da administração saem do `AdminAuditLogService`: uma ação nova registrada
   no log pode ganhar aviso só adicionando o código em `PortalNotifications.mensagemParaAdministracao`.

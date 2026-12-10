@@ -30,6 +30,28 @@ class DiscordWebhookClientTest {
     }
 
     @Test
+    void marcaSoAsPessoasPedidasEIgnoraIdInvalido() {
+        DiscordMessage mensagem = DiscordMessage.builder().titulo("Zerou")
+                .marcar("123456789012345678").marcar("123456789012345678").marcar("@everyone").build();
+
+        Map<String, Object> corpo = DiscordWebhookClient.montarCorpo(mensagem, null);
+
+        assertThat(corpo.get("content")).isEqualTo("<@123456789012345678>");
+        assertThat(corpo.get("allowed_mentions")).isEqualTo(Map.of("parse", List.of(), "users", List.of("123456789012345678")));
+    }
+
+    @Test
+    void cargoEPessoasJuntos() {
+        DiscordMessage mensagem = DiscordMessage.builder().titulo("Pedido").chamarEquipe(true).marcar("123456789012345678").build();
+
+        Map<String, Object> corpo = DiscordWebhookClient.montarCorpo(mensagem, "999");
+
+        assertThat(corpo.get("content")).isEqualTo("<@&999> <@123456789012345678>");
+        assertThat(corpo.get("allowed_mentions"))
+                .isEqualTo(Map.of("parse", List.of(), "roles", List.of("999"), "users", List.of("123456789012345678")));
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void textosLongosSaoCortadosNoLimiteDoDiscord() {
         DiscordMessage mensagem = DiscordMessage.builder()
