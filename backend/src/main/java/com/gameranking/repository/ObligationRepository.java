@@ -14,6 +14,8 @@ import java.util.UUID;
 public interface ObligationRepository extends JpaRepository<Obligation, UUID> {
     long countByEditionIdAndStatusIn(UUID editionId, List<ObligationStatus> statuses);
 
+    long countByStatusIn(List<ObligationStatus> statuses);
+
     List<Obligation> findAllByEditionIdAndStatusIn(UUID editionId, List<ObligationStatus> statuses);
 
     long countByEditionIdAndAssignedByIdAndSlotConsumedTrue(UUID editionId, UUID assignedById);

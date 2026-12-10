@@ -1,5 +1,7 @@
 package com.gameranking.service;
 
+import com.gameranking.notification.PortalNotifications;
+
 import com.gameranking.common.exception.BusinessException;
 import com.gameranking.common.exception.NotFoundException;
 import com.gameranking.domain.enums.CompletionStatus;
@@ -56,6 +58,7 @@ public class CompletionService {
     private final RotativeListService rotativeListService;
     private final SteamVerificationService steamVerificationService;
     private final EditionScoreRecalculationService editionScoreRecalculationService;
+    private final PortalNotifications portalNotifications;
 
     @Transactional
     public CompletionResponse create(UUID userId, CreateCompletionRequest request) {
@@ -207,6 +210,13 @@ public class CompletionService {
 
         // Cada jogador do coop e conferido no proprio perfil Steam. Roda depois de salvar, em segundo plano.
         steamVerificationService.verifyAfterCommit(createdIds);
+        portalNotifications.pedidoDeRegistroCriado(
+                user.getDisplayName(),
+                game.getName(),
+                coopParticipants.stream().map(User::getDisplayName).toList(),
+                hypeParticipants.stream().map(User::getDisplayName).toList(),
+                hypeParticipationOnly
+        );
         return new CompletionResponse(saved.getId(), user.getId(), game.getId(), 0, CompletionStatus.PENDING);
     }
 
@@ -521,6 +531,8 @@ public class CompletionService {
         editionScoreRecalculationService.recalculateEdition(edition);
 
         int total = events.stream().mapToInt(ScoreEvent::getPoints).sum();
+        // Antes do log: o "zerou" chega no Discord antes do aviso de mudanca no podio.
+        portalNotifications.registroAprovado(completion.getId());
         adminAuditLogService.log(
                 approver,
                 "REQUEST_APPROVED",

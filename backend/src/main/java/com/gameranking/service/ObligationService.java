@@ -1,5 +1,7 @@
 package com.gameranking.service;
 
+import com.gameranking.notification.PortalNotifications;
+
 import com.gameranking.common.exception.BusinessException;
 import com.gameranking.common.exception.NotFoundException;
 import com.gameranking.domain.enums.CompletionStatus;
@@ -46,6 +48,7 @@ public class ObligationService {
     private final CompletionRepository completionRepository;
     private final ScoreEventRepository scoreEventRepository;
     private final AdminAuditLogService adminAuditLogService;
+    private final PortalNotifications portalNotifications;
 
     @Transactional(readOnly = true)
     public ObligationOverviewResponse list(UUID requesterId, UUID editionId) {
@@ -110,6 +113,7 @@ public class ObligationService {
                 null,
                 "Obrigacao criada para " + assignedTo.getDisplayName() + " no jogo " + game.getName() + "."
         );
+        portalNotifications.obrigacaoCriada(assignedBy.getDisplayName(), assignedTo.getDisplayName(), game.getName());
 
         return toResponse(obligation);
     }
@@ -163,6 +167,8 @@ public class ObligationService {
                 null,
                 "Obrigacao recusada por " + obligation.getAssignedTo().getDisplayName() + " para o jogo " + obligation.getGame().getName() + "."
         );
+        portalNotifications.obrigacaoRecusada(
+                obligation.getAssignedTo().getDisplayName(), obligation.getGame().getName(), obligation.getAssignedBy().getDisplayName());
 
         return toResponse(obligation);
     }
@@ -234,6 +240,7 @@ public class ObligationService {
                 null,
                 "Obrigacao cancelada apos aceite por " + obligation.getAssignedTo().getDisplayName() + " no jogo " + obligation.getGame().getName() + ". Slot mantido como consumido."
         );
+        portalNotifications.obrigacaoAbandonada(obligation.getAssignedTo().getDisplayName(), obligation.getGame().getName());
 
         return toResponse(obligation);
     }
@@ -315,6 +322,8 @@ public class ObligationService {
                 null,
                 "Revisao da obrigacao aprovada para o jogo " + obligation.getGame().getName() + "."
         );
+        // So chega aqui a entrega parcial: a conclusao e aprovada em Solicitacoes (vira "zerou").
+        portalNotifications.obrigacaoParcial(obligation.getAssignedTo().getDisplayName(), obligation.getGame().getName());
 
         return toResponse(obligation);
     }

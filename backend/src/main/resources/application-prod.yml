@@ -52,6 +52,12 @@ app:
   # Endereco publico do site (ex.: https://reviradao.onrender.com), usado no retorno do login da
   # Steam. Vazio = o botao "Conectar Steam" avisa que o vinculo nao esta configurado.
   public-url: ${APP_PUBLIC_URL:}
+  # Notificacoes no Discord (ver docs/discord.md). Webhook vazio = aquele canal fica desligado.
+  discord:
+    admin-webhook-url: ${DISCORD_ADMIN_WEBHOOK_URL:}
+    public-webhook-url: ${DISCORD_PUBLIC_WEBHOOK_URL:}
+    # (opcional) ID do cargo da equipe no Discord, marcado nos pedidos para aprovar.
+    staff-role-id: ${DISCORD_STAFF_ROLE_ID:}
 
 logging:
   level:

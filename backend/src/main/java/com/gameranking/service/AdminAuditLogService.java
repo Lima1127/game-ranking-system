@@ -3,6 +3,7 @@ package com.gameranking.service;
 import com.gameranking.domain.model.AdminAuditLog;
 import com.gameranking.domain.model.Completion;
 import com.gameranking.domain.model.User;
+import com.gameranking.notification.PortalNotifications;
 import com.gameranking.repository.AdminAuditLogRepository;
 import com.gameranking.web.dto.admin.AdminAuditLogResponse;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,8 @@ import java.util.UUID;
 public class AdminAuditLogService {
 
     private final AdminAuditLogRepository adminAuditLogRepository;
+    // Avisos no Discord: toda acao do log passa por aqui (ver PortalNotifications).
+    private final PortalNotifications portalNotifications;
 
     @Transactional
     public void log(User actor, String actionCode, Completion completion, String details) {
@@ -34,6 +37,13 @@ public class AdminAuditLogService {
                 .details(details)
                 .createdAt(OffsetDateTime.now())
                 .build());
+        portalNotifications.acaoRegistradaNoLog(
+                actionCode,
+                actor.getDisplayName(),
+                completion != null ? completion.getUser().getDisplayName() : null,
+                completion != null ? completion.getGame().getName() : null,
+                details
+        );
     }
 
     /** Registra uma acao feita sobre um usuario (cargo, nome, senha). */
@@ -50,6 +60,7 @@ public class AdminAuditLogService {
                 .details(details)
                 .createdAt(OffsetDateTime.now())
                 .build());
+        portalNotifications.acaoRegistradaNoLog(actionCode, actor.getDisplayName(), subject.getDisplayName(), null, details);
     }
 
     @Transactional(readOnly = true)

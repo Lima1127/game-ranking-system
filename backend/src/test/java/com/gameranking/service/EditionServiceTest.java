@@ -8,6 +8,7 @@ import com.gameranking.domain.enums.UserRole;
 import com.gameranking.domain.model.Edition;
 import com.gameranking.domain.model.Obligation;
 import com.gameranking.domain.model.User;
+import com.gameranking.notification.PortalNotifications;
 import com.gameranking.repository.CompletionRepository;
 import com.gameranking.repository.CompletionUpdateRequestRepository;
 import com.gameranking.repository.EditionRepository;
@@ -42,8 +43,10 @@ class EditionServiceTest {
     private final ObligationRepository obligationRepository = mock(ObligationRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final AdminAuditLogService auditLogService = mock(AdminAuditLogService.class);
+    private final PortalNotifications portalNotifications = mock(PortalNotifications.class);
     private final EditionService service = new EditionService(
-            editionRepository, completionRepository, updateRepository, obligationRepository, userRepository, auditLogService);
+            editionRepository, completionRepository, updateRepository, obligationRepository, userRepository, auditLogService,
+            portalNotifications);
 
     private final User fundador = user(UserRole.FUNDADOR);
     private final User cofundador = user(UserRole.COFUNDADOR);
@@ -119,6 +122,8 @@ class EditionServiceTest {
         assertThat(aceita.getPenaltyPoints()).isZero();
         assertThat(aceita.getResolvedAt()).isNotNull();
         verify(auditLogService).log(eq(fundador), eq("EDITION_ROLLOVER"), eq(null), anyString());
+        verify(portalNotifications).edicaoVirada(atual.getId(), "Reviradao 2026", "Reviradao 2027",
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31));
     }
 
     @Test
