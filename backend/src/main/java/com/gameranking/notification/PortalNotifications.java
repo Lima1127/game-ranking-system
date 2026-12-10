@@ -248,6 +248,36 @@ public class PortalNotifications {
                 Cores.AZUL, "/obligations", quemRecebeu);
     }
 
+    /** Quem deu desistiu da obrigacao antes de ela acabar: avisa (e marca) quem tinha recebido. */
+    public void obrigacaoCanceladaPorQuemDeu(Pessoa quemDeu, Pessoa quemRecebeu, String jogo) {
+        publico("🚫 Obrigação cancelada", "**" + quemDeu.nome() + "** cancelou a obrigação de **" + quemRecebeu.nome()
+                + "** zerar **" + jogo + "**. Ninguém perde pontos.", Cores.AZUL, "/obligations", quemRecebeu);
+    }
+
+    /**
+     * Pedido de registro ou de atualizacao cancelado ainda pendente.
+     * <ul>
+     *   <li>Pelo proprio jogador: aviso na administracao (a equipe nao precisa mais aprovar).</li>
+     *   <li>Pela equipe: aviso no canal publico marcando o jogador (e o unico canal que ele enxerga).</li>
+     * </ul>
+     */
+    public void pedidoCancelado(Pessoa jogador, String jogo, String quemCancelou, boolean pelaEquipe, boolean atualizacao) {
+        String tipo = atualizacao ? "pedido de atualização" : "pedido";
+        if (!pelaEquipe) {
+            notifier.enviar(Canal.ADMIN, DiscordMessage.builder()
+                    .titulo(atualizacao ? "↩️ Pedido de atualização retirado" : "↩️ Pedido retirado")
+                    .descricao("**" + jogador.nome() + "** cancelou o " + tipo + " de **" + jogo + "**. Não precisa mais aprovar.")
+                    .cor(Cores.AMBAR)
+                    .link(link("/requests"))
+                    .build());
+            return;
+        }
+        publico(atualizacao ? "❌ Pedido de atualização cancelado" : "❌ Pedido cancelado",
+                "O " + tipo + " de **" + jogador.nome() + "** para **" + jogo + "** foi cancelado por **" + quemCancelou
+                        + "**. Confira em Solicitações e, se for o caso, envie de novo.",
+                Cores.VERMELHO, "/requests", jogador);
+    }
+
     /** Aceite, recusa, desistencia e parcial marcam quem deu a obrigacao (a resposta e para ela). */
     public void obrigacaoAceita(Pessoa quemAceitou, String jogo, Pessoa quemDeu) {
         publico("✅ Obrigação aceita", "**" + quemAceitou.nome() + "** topou zerar **" + jogo + "** (obrigação de " + quemDeu.nome()

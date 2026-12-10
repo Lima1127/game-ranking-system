@@ -1,5 +1,6 @@
 package com.gameranking.service;
 
+import com.gameranking.notification.DiscordMessage.Pessoa;
 import com.gameranking.notification.PortalNotifications;
 
 import com.gameranking.common.exception.BusinessException;
@@ -572,6 +573,8 @@ public class CompletionService {
                         ? "Solicitacao cancelada por um admin."
                         : "Solicitacao cancelada pelo proprio usuario."
         );
+        portalNotifications.pedidoCancelado(
+                Pessoa.de(completion.getUser()), completion.getGame().getName(), requester.getDisplayName(), !ownsRequest, false);
 
         return new CompletionResponse(completion.getId(), completion.getUser().getId(), completion.getGame().getId(), 0, completion.getStatus());
     }

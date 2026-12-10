@@ -210,6 +210,8 @@ public class ObligationService {
                     null,
                     "Obrigacao cancelada pelo emissor para o jogo " + obligation.getGame().getName() + ". Slot devolvido."
             );
+            portalNotifications.obrigacaoCanceladaPorQuemDeu(
+                    Pessoa.de(obligation.getAssignedBy()), Pessoa.de(obligation.getAssignedTo()), obligation.getGame().getName());
 
             return toResponse(obligation);
         }
