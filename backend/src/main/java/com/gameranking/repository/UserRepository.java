@@ -15,6 +15,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     Optional<User> findBySteamId(String steamId);
 
+    Optional<User> findByDiscordUserId(String discordUserId);
+
     boolean existsByIdAndActiveTrue(UUID id);
     List<User> findAllByActiveTrueOrderByDisplayNameAsc();
 

@@ -4,6 +4,7 @@ import com.gameranking.domain.model.Completion;
 import com.gameranking.domain.model.Obligation;
 import com.gameranking.domain.model.ScoreEvent;
 import com.gameranking.notification.DiscordMessage.Cores;
+import com.gameranking.notification.DiscordMessage.Pessoa;
 import com.gameranking.notification.DiscordNotifier.Canal;
 import com.gameranking.repository.CompletionRepository;
 import com.gameranking.repository.ObligationRepository;
@@ -197,7 +198,7 @@ public class PortalNotifications {
         int pontos = eventos.stream().mapToInt(ScoreEvent::getPoints).sum();
         Optional<Obligation> obrigacao = obligationRepository.findByLinkedCompletion(completion).stream().findFirst();
         return textoDeRegistroAprovado(
-                completion.getUser().getDisplayName(),
+                Pessoa.de(completion.getUser()),
                 completion.getGame().getName(),
                 completion.getGame().getSteamAppId(),
                 codigos,
@@ -208,8 +209,9 @@ public class PortalNotifications {
     }
 
     /** Monta o texto do jogo aprovado. Separado para poder testar sem banco. */
-    DiscordMessage textoDeRegistroAprovado(String jogador, String jogo, Integer steamAppId, List<String> codigos, int pontos,
+    DiscordMessage textoDeRegistroAprovado(Pessoa pessoa, String jogo, Integer steamAppId, List<String> codigos, int pontos,
                                            BigDecimal horas, String obrigacaoDadaPor) {
+        String jogador = pessoa.nome();
         boolean soHype = !codigos.contains("GAME_COMPLETED");
         boolean platina = codigos.contains("PLATINUM");
         String titulo = soHype
@@ -236,30 +238,46 @@ public class PortalNotifications {
                 .cor(platina ? Cores.DOURADO : Cores.VERDE)
                 .miniatura(steamAppId == null ? null : "https://cdn.akamai.steamstatic.com/steam/apps/" + steamAppId + "/header.jpg")
                 .link(link("/ranking"))
+                .marcados(pessoa.discordId() == null ? List.of() : List.of(pessoa.discordId()))
                 .build();
     }
 
-    public void obrigacaoCriada(String quemDeu, String quemRecebeu, String jogo) {
-        publico("🎯 Nova obrigação!", "**" + quemDeu + "** obrigou **" + quemRecebeu + "** a zerar **" + jogo + "**.", Cores.AZUL, "/obligations");
+    /** Marca quem recebeu: e com ela que a obrigacao fala. */
+    public void obrigacaoCriada(Pessoa quemDeu, Pessoa quemRecebeu, String jogo) {
+        publico("🎯 Nova obrigação!", "**" + quemDeu.nome() + "** obrigou **" + quemRecebeu.nome() + "** a zerar **" + jogo + "**.",
+                Cores.AZUL, "/obligations", quemRecebeu);
     }
 
-    public void obrigacaoRecusada(String quemRecusou, String jogo, String quemDeu) {
-        publico("❌ Obrigação recusada", "**" + quemRecusou + "** recusou zerar **" + jogo + "** (obrigação de " + quemDeu + ").\n**−3 pts**",
-                Cores.VERMELHO, "/obligations");
+    /** Aceite, recusa, desistencia e parcial marcam quem deu a obrigacao (a resposta e para ela). */
+    public void obrigacaoAceita(Pessoa quemAceitou, String jogo, Pessoa quemDeu) {
+        publico("✅ Obrigação aceita", "**" + quemAceitou.nome() + "** topou zerar **" + jogo + "** (obrigação de " + quemDeu.nome()
+                + "). Valendo **+3 pts**!", Cores.AZUL, "/obligations", quemDeu);
     }
 
-    public void obrigacaoAbandonada(String quem, String jogo) {
-        publico("🏳️ Desistiu da obrigação", "**" + quem + "** desistiu de zerar **" + jogo + "**.\n**−3 pts**", Cores.VERMELHO, "/obligations");
+    public void obrigacaoRecusada(Pessoa quemRecusou, String jogo, Pessoa quemDeu) {
+        publico("❌ Obrigação recusada", "**" + quemRecusou.nome() + "** recusou zerar **" + jogo + "** (obrigação de " + quemDeu.nome()
+                + ").\n**−3 pts**", Cores.VERMELHO, "/obligations", quemDeu);
     }
 
-    public void obrigacaoParcial(String quem, String jogo) {
-        publico("🌓 Obrigação entregue pela metade", "**" + quem + "** jogou só uma parte de **" + jogo + "**.\n**−1 pt**", Cores.AMBAR, "/obligations");
+    public void obrigacaoAbandonada(Pessoa quem, String jogo, Pessoa quemDeu) {
+        publico("🏳️ Desistiu da obrigação", "**" + quem.nome() + "** desistiu de zerar **" + jogo + "** (obrigação de " + quemDeu.nome()
+                + ").\n**−3 pts**", Cores.VERMELHO, "/obligations", quemDeu);
+    }
+
+    public void obrigacaoParcial(Pessoa quem, String jogo, Pessoa quemDeu) {
+        publico("🌓 Obrigação entregue pela metade", "**" + quem.nome() + "** jogou só uma parte de **" + jogo + "** (obrigação de "
+                + quemDeu.nome() + ").\n**−1 pt**", Cores.AMBAR, "/obligations", quemDeu);
     }
 
     public void listaRotativaSorteada(int rodada, List<String> jogos) {
         String lista = jogos.stream().map(jogo -> "• " + jogo).collect(Collectors.joining("\n"));
         publico("🎲 Lista rotativa #" + rodada + " sorteada!",
                 jogos.size() + " jogos valendo **+3 pts** para quem zerar primeiro:\n" + lista, Cores.ROXO, "/rotative-list");
+    }
+
+    public void jogoDaListaRotativaTrocado(int rodada, String saiu, String entrou) {
+        publico("🔄 Troca na lista rotativa #" + rodada, "~~" + saiu + "~~ saiu e **" + entrou + "** entrou no lugar. Vale **+3 pts** para quem zerar primeiro!",
+                Cores.ROXO, "/rotative-list");
     }
 
     /** Virada de edicao: campeao e podio da edicao que acabou (lidos depois de salvar). */
@@ -288,13 +306,18 @@ public class PortalNotifications {
                 .build();
     }
 
-    private void publico(String titulo, String descricao, int cor, String caminho) {
-        notifier.enviar(Canal.PUBLICO, DiscordMessage.builder()
+    private void publico(String titulo, String descricao, int cor, String caminho, Pessoa... marcar) {
+        DiscordMessage.DiscordMessageBuilder mensagem = DiscordMessage.builder()
                 .titulo(titulo)
                 .descricao(descricao)
                 .cor(cor)
-                .link(link(caminho))
-                .build());
+                .link(link(caminho));
+        for (Pessoa pessoa : marcar) {
+            if (pessoa != null && pessoa.discordId() != null) {
+                mensagem.marcar(pessoa.discordId());
+            }
+        }
+        notifier.enviar(Canal.PUBLICO, mensagem.build());
     }
 
     private String link(String caminho) {

@@ -10,6 +10,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -73,14 +74,19 @@ public class DiscordNotifier {
      * (ex.: pontos de um registro depois do recalculo). Optional vazio = nada a enviar.
      */
     public void enviarDepois(Canal canal, Supplier<Optional<DiscordMessage>> montar) {
+        enviarVariasDepois(canal, () -> montar.get().map(List::of).orElse(List.of()));
+    }
+
+    /** Igual ao enviarDepois, mas a montagem pode gerar varias mensagens (enviadas na ordem). */
+    public void enviarVariasDepois(Canal canal, Supplier<List<DiscordMessage>> montar) {
         if (!ativo(canal)) {
             return;
         }
         Runnable tarefa = () -> fila.execute(() -> {
             try {
-                Optional<DiscordMessage> mensagem = leitura.execute(status -> montar.get());
-                if (mensagem != null) {
-                    mensagem.ifPresent(m -> client.enviar(url(canal), m, canal == Canal.ADMIN ? cargoEquipeId : null));
+                List<DiscordMessage> mensagens = leitura.execute(status -> montar.get());
+                if (mensagens != null) {
+                    mensagens.forEach(m -> client.enviar(url(canal), m, canal == Canal.ADMIN ? cargoEquipeId : null));
                 }
             } catch (RuntimeException ex) {
                 log.warn("Notificacao do Discord ({}) nao enviada: {}", canal, ex.getMessage());

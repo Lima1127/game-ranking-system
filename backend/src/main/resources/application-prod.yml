@@ -58,6 +58,9 @@ app:
     public-webhook-url: ${DISCORD_PUBLIC_WEBHOOK_URL:}
     # (opcional) ID do cargo da equipe no Discord, marcado nos pedidos para aprovar.
     staff-role-id: ${DISCORD_STAFF_ROLE_ID:}
+    # Botao "Conectar Discord" (marcar @jogador nos avisos). Vazio = botao desligado.
+    client-id: ${DISCORD_CLIENT_ID:}
+    client-secret: ${DISCORD_CLIENT_SECRET:}
 
 logging:
   level:

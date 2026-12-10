@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import AvatarCropModal from '../components/AvatarCropModal';
 import JanelaAlterarSenha from '../components/JanelaAlterarSenha';
 import ContaSteam from '../components/ContaSteam';
+import ContaDiscord from '../components/ContaDiscord';
 import { MAX_ORIGINAL_IMAGE_SIZE } from '../utils/compressImage';
 import { scoringRules } from '../data/scoringRules';
 import { sortearFrase } from '../data/frasesBoasVindas';
@@ -219,6 +220,7 @@ export default function MenuPage() {
               Alterar senha
             </button>
             <ContaSteam />
+            <ContaDiscord />
             {feedback && (
               <p className={`mt-3 text-sm font-semibold ${feedback.type === 'ok' ? 'text-green-600' : 'text-red-600'}`}>{feedback.text}</p>
             )}

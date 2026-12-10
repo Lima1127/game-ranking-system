@@ -39,7 +39,8 @@ class GameServiceSteamTest {
     private final GenreRepository genreRepository = mock(GenreRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final SteamStoreClient steamStoreClient = mock(SteamStoreClient.class);
-    private final GameService service = new GameService(gameRepository, genreRepository, userRepository, steamStoreClient);
+    private final GameService service = new GameService(gameRepository, genreRepository, userRepository, steamStoreClient,
+            org.mockito.Mockito.mock(AdminAuditLogService.class));
 
     private final UUID playerId = UUID.randomUUID();
 

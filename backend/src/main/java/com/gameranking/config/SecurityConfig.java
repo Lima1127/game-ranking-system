@@ -35,6 +35,8 @@ public class SecurityConfig {
                         // Retorno do login da Steam: chega do site da Steam, sem o token do Reviradao.
                         // Quem iniciou o vinculo e identificado pelo codigo de uso unico (SteamAccountService).
                         .requestMatchers(HttpMethod.GET, "/api/v1/steam/callback").permitAll()
+                        // Retorno do "Autorizar" do Discord: mesmo esquema (DiscordAccountService).
+                        .requestMatchers(HttpMethod.GET, "/api/v1/discord/callback").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         // Fora de /api ficam as paginas e arquivos do site (React), publicos.

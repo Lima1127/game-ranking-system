@@ -46,6 +46,22 @@ public class AdminAuditLogService {
         );
     }
 
+    /** Registra uma acao sobre um jogo (lista rotativa, catalogo): o nome aparece na coluna "jogo" do Log. */
+    @Transactional
+    public void logAboutGame(User actor, String actionCode, String gameName, String details) {
+        adminAuditLogRepository.save(AdminAuditLog.builder()
+                .id(UUID.randomUUID())
+                .actorUserId(actor.getId())
+                .actorDisplayName(actor.getDisplayName())
+                .actorRole(actor.getRole().name())
+                .actionCode(actionCode)
+                .gameName(gameName)
+                .details(details)
+                .createdAt(OffsetDateTime.now())
+                .build());
+        portalNotifications.acaoRegistradaNoLog(actionCode, actor.getDisplayName(), null, gameName, details);
+    }
+
     /** Registra uma acao feita sobre um usuario (cargo, nome, senha). */
     @Transactional
     public void logAboutUser(User actor, String actionCode, User subject, String details) {

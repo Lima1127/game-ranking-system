@@ -29,7 +29,7 @@ class PortalNotificationsTest {
 
     @Test
     void jogoZeradoMostraPontosRegrasHorasEObrigacao() {
-        DiscordMessage mensagem = notifications.textoDeRegistroAprovado("Ana", "Hollow Knight", 367520,
+        DiscordMessage mensagem = notifications.textoDeRegistroAprovado(new DiscordMessage.Pessoa("Ana", "123456789012345678"), "Hollow Knight", 367520,
                 List.of("GAME_COMPLETED", "FIRST_IN_EDITION", "TIME_VALUABLE_BLOCK", "OBLIGATION_COMPLETED"), 8,
                 new BigDecimal("32.50"), "Bia");
 
@@ -39,21 +39,23 @@ class PortalNotificationsTest {
                         "obrigação dada por **Bia**");
         assertThat(mensagem.miniatura()).isEqualTo("https://cdn.akamai.steamstatic.com/steam/apps/367520/header.jpg");
         assertThat(mensagem.link()).isEqualTo("https://reviradao.onrender.com/ranking");
+        assertThat(mensagem.marcados()).containsExactly("123456789012345678");
     }
 
     @Test
     void platinaTemTituloProprio() {
-        DiscordMessage mensagem = notifications.textoDeRegistroAprovado("Ana", "Celeste", null,
+        DiscordMessage mensagem = notifications.textoDeRegistroAprovado(DiscordMessage.Pessoa.semDiscord("Ana"), "Celeste", null,
                 List.of("GAME_COMPLETED", "PLATINUM"), 4, new BigDecimal("30.00"), null);
 
         assertThat(mensagem.titulo()).isEqualTo("🏆 Ana platinou Celeste!");
         assertThat(mensagem.descricao()).contains("30h jogadas").doesNotContain("obrigação");
         assertThat(mensagem.miniatura()).isNull();
+        assertThat(mensagem.marcados()).isEmpty();
     }
 
     @Test
     void soParticipacaoNoHypeNaoDizQueZerou() {
-        DiscordMessage mensagem = notifications.textoDeRegistroAprovado("Caio", "Elden Ring", null,
+        DiscordMessage mensagem = notifications.textoDeRegistroAprovado(DiscordMessage.Pessoa.semDiscord("Caio"), "Elden Ring", null,
                 List.of("HYPE_PARTICIPATION"), 1, BigDecimal.ZERO, null);
 
         assertThat(mensagem.titulo()).isEqualTo("🔥 Caio participou do Hype de Elden Ring!");
@@ -91,6 +93,38 @@ class PortalNotificationsTest {
         assertThat(captor.getValue().chamarEquipe()).isTrue();
         assertThat(captor.getValue().link()).isEqualTo("https://reviradao.onrender.com/requests");
         assertThat(captor.getValue().descricao()).contains("**Ana** enviou **Hades**", "Coop com Bia");
+    }
+
+    @Test
+    void obrigacaoAceitaVaiParaOCanalPublico() {
+        notifications.obrigacaoAceita(DiscordMessage.Pessoa.semDiscord("Bia"), "Hades", new DiscordMessage.Pessoa("Ana", "111111111111111111"));
+
+        ArgumentCaptor<DiscordMessage> captor = ArgumentCaptor.forClass(DiscordMessage.class);
+        verify(notifier).enviar(eq(DiscordNotifier.Canal.PUBLICO), captor.capture());
+        assertThat(captor.getValue().titulo()).isEqualTo("✅ Obrigação aceita");
+        assertThat(captor.getValue().descricao()).contains("**Bia** topou zerar **Hades** (obrigação de Ana)");
+        // Aceite e uma resposta para quem deu a obrigacao: ela e marcada.
+        assertThat(captor.getValue().marcados()).containsExactly("111111111111111111");
+    }
+
+    @Test
+    void obrigacaoCriadaMarcaQuemRecebeu() {
+        notifications.obrigacaoCriada(new DiscordMessage.Pessoa("Ana", "111111111111111111"), new DiscordMessage.Pessoa("Bia", "222222222222222222"), "Hades");
+
+        ArgumentCaptor<DiscordMessage> captor = ArgumentCaptor.forClass(DiscordMessage.class);
+        verify(notifier).enviar(eq(DiscordNotifier.Canal.PUBLICO), captor.capture());
+        assertThat(captor.getValue().descricao()).contains("**Ana** obrigou **Bia** a zerar **Hades**");
+        assertThat(captor.getValue().marcados()).containsExactly("222222222222222222");
+    }
+
+    @Test
+    void trocaNaListaRotativaMostraQuemSaiuEQuemEntrou() {
+        notifications.jogoDaListaRotativaTrocado(3, "Celeste", "Hades");
+
+        ArgumentCaptor<DiscordMessage> captor = ArgumentCaptor.forClass(DiscordMessage.class);
+        verify(notifier).enviar(eq(DiscordNotifier.Canal.PUBLICO), captor.capture());
+        assertThat(captor.getValue().titulo()).isEqualTo("🔄 Troca na lista rotativa #3");
+        assertThat(captor.getValue().descricao()).contains("~~Celeste~~ saiu e **Hades** entrou");
     }
 
     @Test

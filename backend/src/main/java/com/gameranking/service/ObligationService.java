@@ -1,5 +1,6 @@
 package com.gameranking.service;
 
+import com.gameranking.notification.DiscordMessage.Pessoa;
 import com.gameranking.notification.PortalNotifications;
 
 import com.gameranking.common.exception.BusinessException;
@@ -113,7 +114,7 @@ public class ObligationService {
                 null,
                 "Obrigacao criada para " + assignedTo.getDisplayName() + " no jogo " + game.getName() + "."
         );
-        portalNotifications.obrigacaoCriada(assignedBy.getDisplayName(), assignedTo.getDisplayName(), game.getName());
+        portalNotifications.obrigacaoCriada(Pessoa.de(assignedBy), Pessoa.de(assignedTo), game.getName());
 
         return toResponse(obligation);
     }
@@ -129,6 +130,8 @@ public class ObligationService {
 
         obligation.setStatus(ObligationStatus.ACCEPTED);
         obligation.setAccepted(true);
+        portalNotifications.obrigacaoAceita(
+                Pessoa.de(obligation.getAssignedTo()), obligation.getGame().getName(), Pessoa.de(obligation.getAssignedBy()));
         return toResponse(obligation);
     }
 
@@ -168,7 +171,7 @@ public class ObligationService {
                 "Obrigacao recusada por " + obligation.getAssignedTo().getDisplayName() + " para o jogo " + obligation.getGame().getName() + "."
         );
         portalNotifications.obrigacaoRecusada(
-                obligation.getAssignedTo().getDisplayName(), obligation.getGame().getName(), obligation.getAssignedBy().getDisplayName());
+                Pessoa.de(obligation.getAssignedTo()), obligation.getGame().getName(), Pessoa.de(obligation.getAssignedBy()));
 
         return toResponse(obligation);
     }
@@ -240,7 +243,8 @@ public class ObligationService {
                 null,
                 "Obrigacao cancelada apos aceite por " + obligation.getAssignedTo().getDisplayName() + " no jogo " + obligation.getGame().getName() + ". Slot mantido como consumido."
         );
-        portalNotifications.obrigacaoAbandonada(obligation.getAssignedTo().getDisplayName(), obligation.getGame().getName());
+        portalNotifications.obrigacaoAbandonada(
+                Pessoa.de(obligation.getAssignedTo()), obligation.getGame().getName(), Pessoa.de(obligation.getAssignedBy()));
 
         return toResponse(obligation);
     }
@@ -323,7 +327,8 @@ public class ObligationService {
                 "Revisao da obrigacao aprovada para o jogo " + obligation.getGame().getName() + "."
         );
         // So chega aqui a entrega parcial: a conclusao e aprovada em Solicitacoes (vira "zerou").
-        portalNotifications.obrigacaoParcial(obligation.getAssignedTo().getDisplayName(), obligation.getGame().getName());
+        portalNotifications.obrigacaoParcial(
+                Pessoa.de(obligation.getAssignedTo()), obligation.getGame().getName(), Pessoa.de(obligation.getAssignedBy()));
 
         return toResponse(obligation);
     }

@@ -158,14 +158,15 @@ public class RotativeListService {
         rotativeListEntryRepository.flush();
         rotativeListEntryRepository.save(replacement);
 
-        adminAuditLogService.log(admin, "ROTATIVE_GAME_REROLLED", null,
+        adminAuditLogService.logAboutGame(admin, "ROTATIVE_GAME_REROLLED", replacement.getGame().getName(),
                 "Lista #" + entry.getQuarter() + ": \"" + oldName + "\" trocado por \"" + replacement.getGame().getName() + "\".");
+        portalNotifications.jogoDaListaRotativaTrocado(entry.getQuarter(), oldName, replacement.getGame().getName());
         return toResponse(replacement, true);
     }
 
     @Transactional
     public RotativeListSourceUploadResponse uploadSourceFile(UUID requesterId, MultipartFile file, UUID editionId) {
-        ensureAdmin(requesterId);
+        User admin = ensureAdmin(requesterId);
         Edition edition = resolveEdition(editionId);
         List<String> parsedNames = parseGameNames(file);
 
@@ -195,12 +196,15 @@ public class RotativeListService {
         }
 
         int totalInSource = rotativeSourceGameRepository.listGameIdsByEditionId(edition.getId()).size();
+        adminAuditLogService.log(admin, "ROTATIVE_SOURCE_UPLOADED", null,
+                "Arquivo-base da lista rotativa enviado (" + file.getOriginalFilename() + "): " + imported
+                        + " jogo(s) novo(s), " + totalInSource + " no total.");
         return new RotativeListSourceUploadResponse(imported, totalInSource);
     }
 
     @Transactional
     public RotativeListGenerationResponse generateNextList(UUID requesterId, UUID editionId) {
-        ensureAdmin(requesterId);
+        User admin = ensureAdmin(requesterId);
         Edition edition = resolveEdition(editionId);
 
         List<UUID> sourceGameIds = new ArrayList<>(new LinkedHashSet<>(rotativeSourceGameRepository.listGameIdsByEditionId(edition.getId())));
@@ -256,6 +260,11 @@ public class RotativeListService {
                 .toList();
 
         rotativeListEntryRepository.saveAll(createdEntries);
+
+        adminAuditLogService.log(admin, "ROTATIVE_LIST_GENERATED", null,
+                "Lista #" + nextRound + " montada pelo arquivo-base com " + nextList.size() + " jogos ("
+                        + carryOver.size() + " mantidos da lista anterior, " + additions.size() + " novos).");
+        portalNotifications.listaRotativaSorteada(nextRound, createdEntries.stream().map(entry -> entry.getGame().getName()).toList());
 
         return new RotativeListGenerationResponse(
                 nextRound,
