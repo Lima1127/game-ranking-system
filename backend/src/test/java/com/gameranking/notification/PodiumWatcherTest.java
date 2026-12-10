@@ -82,6 +82,46 @@ class PodiumWatcherTest {
         assertThat(foto.top3()).containsExactly(ana);
     }
 
+    @Test
+    void ultrapassagemMarcaQuemFoiPassadoComANovaPosicao() {
+        var marcar = java.util.Map.of(bia, "222222222222222222");
+        var antes = PodiumWatcher.Foto.de(edicao, List.of(row(ana, "Ana", 30), row(bia, "Bia", 20), row(caio, "Caio", 18), row(duda, "Duda", 10)), marcar);
+        var depois = PodiumWatcher.Foto.de(edicao, List.of(row(ana, "Ana", 30), row(duda, "Duda", 21), row(bia, "Bia", 20), row(caio, "Caio", 18)), marcar);
+
+        DiscordMessage mensagem = PodiumWatcher.ultrapassagens(antes, depois, null).orElseThrow();
+
+        assertThat(mensagem.titulo()).isEqualTo("⚔️ Ultrapassagem no ranking!");
+        assertThat(mensagem.descricao()).isEqualTo("🏎️ **Duda** (2º, 21 pts) passou **Bia** (agora 3º) e **Caio** (agora 4º).");
+        // Caio nao vinculou o Discord: aparece pelo nome, mas so a Bia e marcada.
+        assertThat(mensagem.marcados()).containsExactly("222222222222222222");
+    }
+
+    @Test
+    void empatarNaoEUltrapassar() {
+        var antes = foto(row(ana, "Ana", 30), row(bia, "Bia", 20));
+        var depois = foto(row(ana, "Ana", 30), row(bia, "Bia", 30));
+
+        assertThat(PodiumWatcher.ultrapassagens(antes, depois, null)).isEmpty();
+    }
+
+    @Test
+    void quemPerdePontosNaoGeraAvisoDeUltrapassagem() {
+        // Bia caiu por penalidade e ficou atras do Caio: o Caio nao "passou" ninguem, entao nada sai.
+        var antes = foto(row(bia, "Bia", 20), row(caio, "Caio", 18));
+        var depois = foto(row(caio, "Caio", 18), row(bia, "Bia", 17));
+
+        assertThat(PodiumWatcher.ultrapassagens(antes, depois, null)).isEmpty();
+    }
+
+    @Test
+    void quemEstreiaNoRankingTambemPodeUltrapassar() {
+        var antes = foto(row(ana, "Ana", 3));
+        var depois = foto(row(bia, "Bia", 5), row(ana, "Ana", 3));
+
+        assertThat(PodiumWatcher.ultrapassagens(antes, depois, null).orElseThrow().descricao())
+                .isEqualTo("🏎️ **Bia** (1º, 5 pts) passou **Ana** (agora 2º).");
+    }
+
     private PodiumWatcher.Foto foto(RankingRowResponse... rows) {
         return PodiumWatcher.Foto.de(edicao, List.of(rows));
     }

@@ -35,6 +35,7 @@ public class GameService {
     private final GenreRepository genreRepository;
     private final UserRepository userRepository;
     private final SteamStoreClient steamStoreClient;
+    private final AdminAuditLogService adminAuditLogService;
 
     @Transactional
     public GameResponse create(UUID requesterId, CreateGameRequest request) {
@@ -145,15 +146,18 @@ public class GameService {
 
     @Transactional
     public GameResponse updateReleaseYear(UUID requesterId, UUID gameId, Integer releaseYear) {
-        boolean requesterIsAdmin = userRepository.findById(requesterId)
-                .map(user -> user.getRole().isStaff())
-                .orElse(false);
-        if (!requesterIsAdmin) {
-            throw new BusinessException("Apenas usuarios ADMIN podem definir o ano de lancamento");
-        }
+        com.gameranking.domain.model.User admin = userRepository.findById(requesterId)
+                .filter(user -> user.getRole().isStaff())
+                .orElseThrow(() -> new BusinessException("Apenas usuarios ADMIN podem definir o ano de lancamento"));
 
         Game game = getById(gameId);
+        Integer anterior = game.getReleaseYear();
         game.setReleaseYear(releaseYear);
+        if (!java.util.Objects.equals(anterior, releaseYear)) {
+            adminAuditLogService.logAboutGame(admin, "GAME_RELEASE_YEAR_CHANGED", game.getName(),
+                    "Ano de lancamento alterado de " + (anterior == null ? "vazio" : anterior)
+                            + " para " + (releaseYear == null ? "vazio" : releaseYear) + ".");
+        }
         return toResponse(game);
     }
 

@@ -54,4 +54,24 @@ public class User extends AuditableEntity {
 
     @Column(name = "steam_linked_at")
     private OffsetDateTime steamLinkedAt;
+
+    /** ID da conta do Discord vinculada (null = sem vinculo). Usado para marcar a pessoa (@nome) nos avisos. */
+    @Column(name = "discord_user_id", length = 25)
+    private String discordUserId;
+
+    @Column(name = "discord_username", length = 100)
+    private String discordUsername;
+
+    @Column(name = "discord_linked_at")
+    private OffsetDateTime discordLinkedAt;
+
+    /** false = a pessoa pediu para nao ser marcada (o nome continua aparecendo nos avisos). */
+    @Builder.Default
+    @Column(name = "discord_mentions", nullable = false)
+    private Boolean discordMentions = true;
+
+    /** ID do Discord para marcar a pessoa, ou null se nao vinculou ou desligou as marcacoes. */
+    public String discordMentionId() {
+        return discordUserId != null && !Boolean.FALSE.equals(discordMentions) ? discordUserId : null;
+    }
 }
