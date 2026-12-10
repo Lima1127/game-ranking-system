@@ -11,6 +11,8 @@ import com.gameranking.domain.model.CompletionUpdateRequest;
 import com.gameranking.domain.model.Edition;
 import com.gameranking.domain.model.ScoreEvent;
 import com.gameranking.domain.model.User;
+import com.gameranking.notification.DiscordMessage.Pessoa;
+import com.gameranking.notification.PortalNotifications;
 import com.gameranking.repository.CompletionRepository;
 import com.gameranking.repository.CompletionUpdateRequestRepository;
 import com.gameranking.repository.EditionRepository;
@@ -42,6 +44,7 @@ public class CompletionUpdateService {
     private final ScoreEventRepository scoreEventRepository;
     private final PlatinumProofService platinumProofService;
     private final AdminAuditLogService adminAuditLogService;
+    private final PortalNotifications portalNotifications;
     private final EditionScoreRecalculationService editionScoreRecalculationService;
     private final ScoringEngine scoringEngine;
     private final SteamVerificationService steamVerificationService;
@@ -270,6 +273,9 @@ public class CompletionUpdateService {
                         ? "Solicitacao de atualizacao cancelada por um admin."
                         : "Solicitacao de atualizacao cancelada pelo proprio usuario."
         );
+        portalNotifications.pedidoCancelado(
+                Pessoa.de(updateRequest.getRequestedBy()), updateRequest.getCompletion().getGame().getName(),
+                requester.getDisplayName(), !ownsRequest, true);
 
         return new CompletionUpdateRequestResponse(
                 updateRequest.getId(),

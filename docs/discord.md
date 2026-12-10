@@ -15,6 +15,7 @@ Cada canal é independente: sem o webhook configurado, aquele canal fica desliga
 | 🔁 Pedido de atualização para aprovar | jogador pede para alterar um registro aprovado | sim |
 | 🎯 Obrigação para revisar | jogador envia obrigação para revisão | sim |
 | 🔑 Pedido de código de senha | alguém usa "Esqueci minha senha" | sim |
+| ↩️ Pedido retirado | o jogador cancela o próprio pedido (registro ou atualização) ainda pendente | não |
 | ⏰ Tem gente esperando a equipe | todo dia às **12h** (Brasília), se houver pedido parado há mais de 24h | sim |
 | 🗑️ Registro / histórico excluído | admin exclui um registro | não |
 | 🛡️ Cargo alterado | mudança de cargo de alguém | não |
@@ -29,6 +30,8 @@ Cada canal é independente: sem o webhook configurado, aquele canal fica desliga
 | 👑 Assumiu a liderança / 📈 Mudança no pódio | novo líder, ou alguém entrou no top 3 | ninguém |
 | ⚔️ Ultrapassagem no ranking | alguém ganhou pontos e passou outros jogadores (qualquer posição; empatar não conta) | quem foi ultrapassado |
 | 🎯 Nova obrigação | alguém obriga outro jogador a zerar um jogo | quem recebeu a obrigação |
+| 🚫 Obrigação cancelada | quem deu a obrigação cancela antes de ela acabar (ninguém perde pontos) | quem tinha recebido |
+| ❌ Pedido cancelado | a **equipe** cancela um pedido (registro ou atualização) de alguém | o dono do pedido |
 | ✅ Obrigação aceita | o jogador aceita a obrigação | quem deu a obrigação |
 | ❌ Recusou / 🏳️ Desistiu / 🌓 Entregou pela metade | obrigação recusada (−3), abandonada (−3) ou parcial (−1) | quem deu a obrigação |
 | 🎲 Lista rotativa sorteada | nova rodada da lista (sorteio da Steam ou pelo arquivo-base), com os jogos | ninguém |
