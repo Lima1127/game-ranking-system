@@ -20,6 +20,8 @@ public interface CompletionRepository extends JpaRepository<Completion, UUID> {
 
     long countByEditionIdAndStatus(UUID editionId, CompletionStatus status);
 
+    long countByStatusAndCreatedAtBefore(CompletionStatus status, java.time.OffsetDateTime limite);
+
     boolean existsByExtraProofId(UUID extraProofId);
 
     // Quem ja tem registro (nao cancelado) desse jogo na edicao: a tela esconde essas pessoas das listas de coop/hype.

@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.UUID;
 
 public interface ScoreEventRepository extends JpaRepository<ScoreEvent, UUID> {
+    List<ScoreEvent> findAllByCompletionId(UUID completionId);
+
 
     interface CompletionRuleProjection {
         UUID getCompletionId();

@@ -45,3 +45,9 @@ app:
   # Endereco pelo qual as pessoas abrem o site. A Steam devolve a pessoa para ca depois do
   # login de "Conectar Steam". Localmente e o Vite; por tunel, troque pelo endereco do tunel.
   public-url: http://localhost:5173
+  # Notificacoes no Discord (ver docs/discord.md). Segredo: nao coloque os webhooks no Git.
+  # Vazio = canal desligado. Para testar, crie canais de teste no seu servidor do Discord.
+  discord:
+    admin-webhook-url: ""
+    public-webhook-url: ""
+    staff-role-id: ""

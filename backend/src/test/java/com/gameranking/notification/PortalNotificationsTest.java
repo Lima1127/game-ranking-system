@@ -1,0 +1,108 @@
+package com.gameranking.notification;
+
+import com.gameranking.repository.CompletionRepository;
+import com.gameranking.repository.ObligationRepository;
+import com.gameranking.repository.ScoreEventRepository;
+import com.gameranking.web.dto.ranking.RankingRowResponse;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+class PortalNotificationsTest {
+
+    private final DiscordNotifier notifier = mock(DiscordNotifier.class);
+    private final PodiumWatcher podiumWatcher = mock(PodiumWatcher.class);
+    private final PortalNotifications notifications = new PortalNotifications(
+            notifier, podiumWatcher, mock(CompletionRepository.class), mock(ScoreEventRepository.class),
+            mock(ObligationRepository.class), "https://reviradao.onrender.com/");
+
+    @Test
+    void jogoZeradoMostraPontosRegrasHorasEObrigacao() {
+        DiscordMessage mensagem = notifications.textoDeRegistroAprovado("Ana", "Hollow Knight", 367520,
+                List.of("GAME_COMPLETED", "FIRST_IN_EDITION", "TIME_VALUABLE_BLOCK", "OBLIGATION_COMPLETED"), 8,
+                new BigDecimal("32.50"), "Bia");
+
+        assertThat(mensagem.titulo()).isEqualTo("🏁 Ana zerou Hollow Knight!");
+        assertThat(mensagem.descricao())
+                .contains("**+8 pts**", "🎮 Jogo fechado · 🚀 Primeiro no Reviradão · ⏱️ Tempo valioso", "32,5h jogadas",
+                        "obrigação dada por **Bia**");
+        assertThat(mensagem.miniatura()).isEqualTo("https://cdn.akamai.steamstatic.com/steam/apps/367520/header.jpg");
+        assertThat(mensagem.link()).isEqualTo("https://reviradao.onrender.com/ranking");
+    }
+
+    @Test
+    void platinaTemTituloProprio() {
+        DiscordMessage mensagem = notifications.textoDeRegistroAprovado("Ana", "Celeste", null,
+                List.of("GAME_COMPLETED", "PLATINUM"), 4, new BigDecimal("30.00"), null);
+
+        assertThat(mensagem.titulo()).isEqualTo("🏆 Ana platinou Celeste!");
+        assertThat(mensagem.descricao()).contains("30h jogadas").doesNotContain("obrigação");
+        assertThat(mensagem.miniatura()).isNull();
+    }
+
+    @Test
+    void soParticipacaoNoHypeNaoDizQueZerou() {
+        DiscordMessage mensagem = notifications.textoDeRegistroAprovado("Caio", "Elden Ring", null,
+                List.of("HYPE_PARTICIPATION"), 1, BigDecimal.ZERO, null);
+
+        assertThat(mensagem.titulo()).isEqualTo("🔥 Caio participou do Hype de Elden Ring!");
+        assertThat(mensagem.descricao()).doesNotContain("jogadas");
+    }
+
+    @Test
+    void acoesSensiveisEPedidosVaoParaAdministracao() {
+        assertThat(notifications.mensagemParaAdministracao("USER_ROLE_CHANGED", "Ana", "Bia", null, "Cargo alterado de USER para ADMIN."))
+                .hasValueSatisfying(m -> {
+                    assertThat(m.titulo()).isEqualTo("🛡️ Cargo alterado");
+                    assertThat(m.descricao()).contains("**Ana** alterou o cargo de **Bia**", "USER para ADMIN");
+                    assertThat(m.chamarEquipe()).isFalse();
+                });
+        assertThat(notifications.mensagemParaAdministracao("PASSWORD_RESET_REQUESTED", "Caio", "Caio", null, null))
+                .hasValueSatisfying(m -> assertThat(m.chamarEquipe()).isTrue());
+        // Coisas do dia a dia nao viram aviso.
+        assertThat(notifications.mensagemParaAdministracao("USER_PASSWORD_CHANGED", "Ana", "Ana", null, null)).isEmpty();
+        assertThat(notifications.mensagemParaAdministracao("REQUEST_APPROVED", "Ana", "Bia", "Jogo", null)).isEmpty();
+    }
+
+    @Test
+    void acaoQueMexeEmPontosConfereOPodio() {
+        notifications.acaoRegistradaNoLog("REQUEST_APPROVED", "Ana", "Bia", "Jogo", "");
+        verify(podiumWatcher).verificarDepois();
+        verify(notifier, never()).enviar(eq(DiscordNotifier.Canal.ADMIN), any());
+    }
+
+    @Test
+    void pedidoNovoChamaAEquipeComLinkParaSolicitacoes() {
+        notifications.pedidoDeRegistroCriado("Ana", "Hades", List.of("Bia"), List.of(), false);
+
+        ArgumentCaptor<DiscordMessage> captor = ArgumentCaptor.forClass(DiscordMessage.class);
+        verify(notifier).enviar(eq(DiscordNotifier.Canal.ADMIN), captor.capture());
+        assertThat(captor.getValue().chamarEquipe()).isTrue();
+        assertThat(captor.getValue().link()).isEqualTo("https://reviradao.onrender.com/requests");
+        assertThat(captor.getValue().descricao()).contains("**Ana** enviou **Hades**", "Coop com Bia");
+    }
+
+    @Test
+    void viradaDeEdicaoAnunciaCampeaoEPodio() {
+        List<RankingRowResponse> ranking = List.of(
+                new RankingRowResponse(UUID.randomUUID(), "Ana", 50L, 0L, false, null, null),
+                new RankingRowResponse(UUID.randomUUID(), "Bia", 40L, 0L, false, null, null));
+
+        DiscordMessage mensagem = notifications.textoDeEdicaoVirada("Reviradao 2026", ranking, "Reviradao 2027",
+                LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31));
+
+        assertThat(mensagem.titulo()).isEqualTo("🗓️ Reviradao 2026 encerrado!");
+        assertThat(mensagem.descricao()).contains("Campeão: **Ana**", "🥈 Bia — 40 pts", "**Reviradao 2027** começou! (01/01/2027 a 31/12/2027)");
+    }
+}
