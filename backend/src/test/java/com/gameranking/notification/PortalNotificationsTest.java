@@ -128,6 +128,42 @@ class PortalNotificationsTest {
     }
 
     @Test
+    void obrigacaoCanceladaPorQuemDeuMarcaQuemRecebeu() {
+        notifications.obrigacaoCanceladaPorQuemDeu(new DiscordMessage.Pessoa("Ana", "111111111111111111"),
+                new DiscordMessage.Pessoa("Bia", "222222222222222222"), "Hades");
+
+        ArgumentCaptor<DiscordMessage> captor = ArgumentCaptor.forClass(DiscordMessage.class);
+        verify(notifier).enviar(eq(DiscordNotifier.Canal.PUBLICO), captor.capture());
+        assertThat(captor.getValue().titulo()).isEqualTo("🚫 Obrigação cancelada");
+        assertThat(captor.getValue().descricao()).contains("**Ana** cancelou a obrigação de **Bia** zerar **Hades**");
+        assertThat(captor.getValue().marcados()).containsExactly("222222222222222222");
+    }
+
+    @Test
+    void pedidoRetiradoPeloJogadorAvisaSoAAdministracao() {
+        notifications.pedidoCancelado(new DiscordMessage.Pessoa("Ana", "111111111111111111"), "Hades", "Ana", false, false);
+
+        ArgumentCaptor<DiscordMessage> captor = ArgumentCaptor.forClass(DiscordMessage.class);
+        verify(notifier).enviar(eq(DiscordNotifier.Canal.ADMIN), captor.capture());
+        verify(notifier, never()).enviar(eq(DiscordNotifier.Canal.PUBLICO), any());
+        assertThat(captor.getValue().titulo()).isEqualTo("↩️ Pedido retirado");
+        assertThat(captor.getValue().descricao()).contains("**Ana** cancelou o pedido de **Hades**");
+        assertThat(captor.getValue().marcados()).isEmpty();
+    }
+
+    @Test
+    void pedidoCanceladoPelaEquipeAvisaOJogadorNoCanalPublico() {
+        notifications.pedidoCancelado(new DiscordMessage.Pessoa("Ana", "111111111111111111"), "Hades", "Equipe", true, true);
+
+        ArgumentCaptor<DiscordMessage> captor = ArgumentCaptor.forClass(DiscordMessage.class);
+        verify(notifier).enviar(eq(DiscordNotifier.Canal.PUBLICO), captor.capture());
+        verify(notifier, never()).enviar(eq(DiscordNotifier.Canal.ADMIN), any());
+        assertThat(captor.getValue().titulo()).isEqualTo("❌ Pedido de atualização cancelado");
+        assertThat(captor.getValue().descricao()).contains("pedido de atualização de **Ana** para **Hades** foi cancelado por **Equipe**");
+        assertThat(captor.getValue().marcados()).containsExactly("111111111111111111");
+    }
+
+    @Test
     void viradaDeEdicaoAnunciaCampeaoEPodio() {
         List<RankingRowResponse> ranking = List.of(
                 new RankingRowResponse(UUID.randomUUID(), "Ana", 50L, 0L, false, null, null),
