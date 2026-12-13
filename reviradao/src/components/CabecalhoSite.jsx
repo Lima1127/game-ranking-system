@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Award,
+  ScrollText,
   CalendarClock,
   ChevronDown,
   ClipboardList,
@@ -30,6 +31,7 @@ const ABAS = [
   { to: '/requests', rotulo: 'Solicitações', icone: Inbox },
   { to: '/obligations', rotulo: 'Obrigações', icone: ClipboardList },
   { to: '/rotative-list', rotulo: 'Lista Rotativa', icone: RefreshCw },
+  { to: '/retrospectiva', rotulo: 'Retrospectiva', icone: ScrollText },
 ];
 
 const ABAS_ADMIN = [
@@ -202,7 +204,7 @@ export function CabecalhoSite({ isDarkMode, onToggleTheme }) {
                 <ItemMenu to="/menu" icone={House} role="menuitem">Meu menu</ItemMenu>
                 {/* No celular e em telas medias, as abas que nao cabem ficam aqui */}
                 <div className="lg:hidden">
-                  {ABAS.filter((aba) => aba.to === '/rotative-list').map(({ to, rotulo, icone }) => (
+                  {ABAS.filter((aba) => ['/rotative-list', '/retrospectiva'].includes(aba.to)).map(({ to, rotulo, icone }) => (
                     <ItemMenu key={to} to={to} icone={icone} role="menuitem">{rotulo}</ItemMenu>
                   ))}
                   {equipe &&

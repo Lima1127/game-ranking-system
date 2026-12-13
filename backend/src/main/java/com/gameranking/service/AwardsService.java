@@ -20,6 +20,7 @@ import com.gameranking.repository.ObligationRepository;
 import com.gameranking.repository.ScoreEventRepository;
 import com.gameranking.repository.UserRepository;
 import com.gameranking.web.dto.awards.AwardsResponse;
+import com.gameranking.web.dto.awards.RetrospectivaDados;
 import com.gameranking.web.dto.edition.EditionResponse;
 import com.gameranking.web.dto.ranking.RankingRowResponse;
 import lombok.RequiredArgsConstructor;
@@ -65,13 +66,27 @@ public class AwardsService {
     private final CommunityAwardVoteRepository voteRepository;
     private final CommunityAwardVotingRepository votingRepository;
     private final PortalNotifications portalNotifications;
+    private final com.gameranking.repository.EditionRetrospectiveRepository retrospectiveRepository;
 
     /** Sem edicao escolhida: a ultima encerrada (o Awards e apresentado depois da virada). */
     @Transactional(readOnly = true)
     public AwardsResponse calcular(UUID requesterId, UUID editionId) {
         ensureStaff(requesterId);
-        Edition edicao = escolherEdicao(editionId);
+        return montar(carregar(escolherEdicao(editionId)));
+    }
 
+    /** Tudo que o Awards e a Retrospectiva precisam de uma edicao. */
+    record Carregado(
+            Edition edicao,
+            List<Completion> aprovados,
+            List<ScoreEvent> eventos,
+            List<Obligation> obrigacoes,
+            List<RankingRowResponse> ranking,
+            Map<UUID, User> usuarios
+    ) {
+    }
+
+    Carregado carregar(Edition edicao) {
         List<Completion> aprovados = completionRepository.listApprovedEntitiesByEditionId(edicao.getId());
         List<ScoreEvent> eventos = scoreEventRepository.findAllByEditionIdWithCompletion(edicao.getId());
         List<Obligation> obrigacoes = obligationRepository.findAllByEditionId(edicao.getId());
@@ -87,16 +102,20 @@ public class AwardsService {
         ranking.forEach(r -> ids.add(r.userId()));
         Map<UUID, User> usuarios = userRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(User::getId, Function.identity()));
+        return new Carregado(edicao, aprovados, eventos, obrigacoes, ranking, usuarios);
+    }
 
+    AwardsResponse montar(Carregado c) {
+        Edition edicao = c.edicao();
         AwardsCalculator.Resultado resultado = AwardsCalculator.calcular(
-                new AwardsCalculator.Dados(edicao.getYear(), aprovados, eventos, obrigacoes, ranking, usuarios));
+                new AwardsCalculator.Dados(edicao.getYear(), c.aprovados(), c.eventos(), c.obrigacoes(), c.ranking(), c.usuarios()));
 
         // Categorias da Comunidade: viram categorias da apresentacao (bloco COMUNIDADE) pela contagem de votos.
         List<CommunityAwardCategory> daComunidade = categoryRepository.findAllByEditionIdOrderByOrdemAsc(edicao.getId());
         List<CommunityAwardVote> votos = voteRepository.findAllByCategoryEditionId(edicao.getId());
         Map<UUID, User> todosOsJogadores = userRepository.findAll().stream().collect(Collectors.toMap(User::getId, Function.identity()));
         List<AwardsResponse.Categoria> categorias = new ArrayList<>(resultado.categorias());
-        daComunidade.forEach(c -> categorias.add(AwardsCalculator.comunidade(c, votos, todosOsJogadores)));
+        daComunidade.forEach(cat -> categorias.add(AwardsCalculator.comunidade(cat, votos, todosOsJogadores)));
 
         String proxima = editionRepository.findAllByOrderByStartsAtDesc().stream()
                 .filter(e -> e.getStartsAt().isAfter(edicao.getStartsAt()))
@@ -110,7 +129,30 @@ public class AwardsService {
                 resultado.numeros(),
                 categorias,
                 resultado.podio(),
-                comunidade(edicao.getId(), daComunidade, votos)
+                comunidade(edicao.getId(), daComunidade, votos),
+                retrospectiveRepository.findById(edicao.getId()).map(r -> r.getPublicadaEm()).orElse(null)
+        );
+    }
+
+    /** Monta a "foto" da Retrospectiva publica (ver RetrospectivaService). */
+    @Transactional(readOnly = true)
+    public RetrospectivaDados montarRetrospectiva(UUID editionId, OffsetDateTime publicadaEm) {
+        Edition edicao = editionRepository.findById(editionId).orElseThrow(() -> new NotFoundException("Edicao nao encontrada"));
+        Carregado carregado = carregar(edicao);
+        AwardsResponse awards = montar(carregado);
+        // Na retrospectiva so entram as categorias com resultado, na ordem da noite.
+        List<AwardsResponse.Categoria> categorias = new ArrayList<>();
+        for (String bloco : List.of("RESENHA", "COMUNIDADE", "PRINCIPAL")) {
+            awards.categorias().stream().filter(cat -> cat.bloco().equals(bloco) && !cat.indicados().isEmpty()).forEach(categorias::add);
+        }
+        return new RetrospectivaDados(
+                awards.edicao(),
+                publicadaEm,
+                awards.numeros(),
+                awards.podio(),
+                categorias,
+                RetrospectivaCalculator.meuAno(carregado.aprovados(), carregado.eventos(), carregado.ranking(), carregado.usuarios(), categorias),
+                RetrospectivaCalculator.galeria(carregado.aprovados(), carregado.usuarios())
         );
     }
 

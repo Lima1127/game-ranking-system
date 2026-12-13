@@ -62,6 +62,24 @@ public class AdminAuditLogService {
         portalNotifications.acaoRegistradaNoLog(actionCode, actor.getDisplayName(), null, gameName, details);
     }
 
+    /** Id fixo do "autor" das acoes automaticas (ninguem clicou: foi o proprio portal). */
+    public static final UUID SISTEMA_ID = new UUID(0L, 0L);
+
+    /** Registra uma acao automatica do portal (ex.: sorteio trimestral da lista rotativa). */
+    @Transactional
+    public void logDoSistema(String actionCode, String details) {
+        adminAuditLogRepository.save(AdminAuditLog.builder()
+                .id(UUID.randomUUID())
+                .actorUserId(SISTEMA_ID)
+                .actorDisplayName("Sistema (automático)")
+                .actorRole("SISTEMA")
+                .actionCode(actionCode)
+                .details(details)
+                .createdAt(OffsetDateTime.now())
+                .build());
+        portalNotifications.acaoRegistradaNoLog(actionCode, "Sistema (automático)", null, null, details);
+    }
+
     /** Registra uma acao feita sobre um usuario (cargo, nome, senha). */
     @Transactional
     public void logAboutUser(User actor, String actionCode, User subject, String details) {

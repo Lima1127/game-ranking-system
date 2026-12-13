@@ -22,6 +22,7 @@ import java.util.UUID;
 public class GameController {
 
     private final GameService gameService;
+    private final com.gameranking.service.GameYearSuggestionService gameYearSuggestionService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -47,6 +48,15 @@ public class GameController {
     @GetMapping("/steam-apps/{steamAppId}")
     public SteamAppSummaryResponse steamAppSummary(@PathVariable int steamAppId) {
         return gameService.steamAppSummary(steamAppId);
+    }
+
+    /** Sugestoes de ano de lancamento pela Wikidata (jogos fora da Steam). So a equipe. */
+    @GetMapping("/{gameId}/release-year-suggestions")
+    public java.util.List<com.gameranking.service.WikidataGameYearClient.Sugestao> releaseYearSuggestions(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @PathVariable UUID gameId
+    ) {
+        return gameYearSuggestionService.sugerir(currentUser.userId(), gameId);
     }
 
     @PatchMapping("/{gameId}/release-year")

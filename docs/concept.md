@@ -117,7 +117,12 @@ tomadas pelo grupo. Se o código e este documento divergirem, trate como bug e c
 - Não existe cadastro de "qual jogo é o Hype": é uma marcação feita pelo jogador e conferida pelo admin.
 
 ### Lista Rotativa
-- **Sorteio da Steam (principal):** o admin clica em *Sortear nova lista da Steam* e a lista ativa
+- **Troca por trimestre (automática):** em **1º de janeiro, abril, julho e outubro** o portal sorteia
+  uma lista nova da Steam sozinho (mesmas regras abaixo) e avisa no Discord. Ele confere toda
+  madrugada e sempre que o servidor liga (no Render grátis o servidor dorme: o sorteio sai quando ele
+  acordar). Se a equipe já sorteou uma lista naquele trimestre, nada acontece. No Log aparece como
+  "Sistema (automático)". A tela da Lista Rotativa mostra a data da próxima troca.
+- **Sorteio da Steam (manual):** o admin clica em *Sortear nova lista da Steam* e a lista ativa
   inteira é trocada por **30 jogos aleatórios da loja**:
   - **22** com **1400 ou mais** avaliações, sendo pelo menos **5 lançados no ano da edição** e pelo
     menos **10 com 3000 ou mais** avaliações (as outras 7 vagas são 1400+ livres);
@@ -240,6 +245,20 @@ Zerou pela primeira vez, foi o primeiro da edição, 30h, sem platina:
   apaga e regenera os pontos de conclusão da edição. Pode mover o "Primeiro no Reviradão" de dono.
   Café com leite e lista rotativa ficam como foram gravados; pontos de obrigação não são mexidos.
 
+### Ano de lançamento de jogos fora da Steam
+- Na tela **Solicitações**, a equipe vê **Definir ano** nos jogos sem ano de lançamento. O portal
+  sugere o ano pela **Wikidata** (base aberta da Wikipédia, grátis e sem chave): só itens que são
+  jogos eletrônicos, usando a data de lançamento mais antiga. A equipe confere e clica em
+  **Usar 1996**, ou digita o ano. Ex.: Super Mario 64 → 1996.
+
+### Retrospectiva (aba pública)
+- Depois da cerimônia, a equipe clica em **Publicar retrospectiva** (Admin → Awards). Só edições
+  **encerradas** (depois da virada). O portal guarda uma **foto congelada** da edição e avisa no Discord.
+- A aba **Retrospectiva** mostra para todos: números do ano, pódio, **Meu ano** (cartão de cada
+  jogador: posição, pontos, jogos, horas, platinas, primeiro jogo, jogo mais longo e prêmios), os
+  vencedores de cada categoria e a **galeria** de todos os jogos zerados.
+- Publicar de novo atualiza a foto; **Tirar do ar** esconde a retrospectiva.
+
 ### Awards (cerimônia de fim de edição)
 - Tela **Admin → Awards** (só a equipe, para não dar spoiler). Apresenta em tela cheia, com indicados
   e "e o vencedor é..." revelado por clique. Sem spoiler: os indicados aparecem embaralhados e
@@ -276,6 +295,9 @@ Zerou pela primeira vez, foi o primeiro da edição, 30h, sem platina:
 | 21/11/2026 | **Virada de edição** pelo Fundador, bloqueada por pendências; obrigações abertas encerradas sem penalidade. |
 | 21/11/2026 | O mesmo jogo pode ser registrado de novo **em outra edição**. |
 | 21/11/2026 | Rankings de edições encerradas ficam visíveis (só consulta) no seletor do Ranking. |
+| 13/12/2026 | Lista rotativa troca **sozinha a cada trimestre** (jan, abr, jul, out). |
+| 13/12/2026 | **Retrospectiva** pública, publicada pela equipe depois da cerimônia (foto congelada). |
+| 13/12/2026 | Ano de lançamento de jogos fora da Steam sugerido pela **Wikidata**, com confirmação da equipe. |
 | 13/12/2026 | **Awards**: categorias calculadas automaticamente (empates juntos na mesma posição) + **Categorias da Comunidade** votadas pelos jogadores. |
 
 ## Regras ainda não definidas
