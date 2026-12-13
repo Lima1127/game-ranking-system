@@ -643,6 +643,89 @@ function EditorComunidade({ edicaoId, comunidade }) {
   );
 }
 
+/** Publicar a Retrospectiva pública depois da cerimônia (antes disso seria spoiler). */
+function CardRetrospectiva({ edicao, publicadaEm }) {
+  const queryClient = useQueryClient();
+  const [aviso, setAviso] = useState(null);
+  const [confirmandoRemocao, setConfirmandoRemocao] = useState(false);
+  const atualizar = () => {
+    queryClient.invalidateQueries({ queryKey: ['awards'] });
+    queryClient.invalidateQueries({ queryKey: ['retrospectivas'] });
+    queryClient.invalidateQueries({ queryKey: ['retrospectiva'] });
+  };
+
+  const publicar = useMutation({
+    mutationFn: async () => (await api.post(`/admin/awards/${edicao.id}/retrospectiva`)).data,
+    onSuccess: () => {
+      setAviso({ tipo: 'ok', texto: publicadaEm ? 'Retrospectiva atualizada.' : 'Retrospectiva publicada! A galera foi avisada no Discord.' });
+      atualizar();
+    },
+    onError: (error) => setAviso({ tipo: 'erro', texto: error.message }),
+  });
+  const despublicar = useMutation({
+    mutationFn: async () => api.delete(`/admin/awards/${edicao.id}/retrospectiva`),
+    onSuccess: () => {
+      setConfirmandoRemocao(false);
+      setAviso({ tipo: 'ok', texto: 'Retrospectiva retirada do ar.' });
+      atualizar();
+    },
+    onError: (error) => setAviso({ tipo: 'erro', texto: error.message }),
+  });
+
+  return (
+    <Card
+      titulo="Retrospectiva pública"
+      acao={
+        <span className={`rounded-full px-3 py-1 text-xs font-black ${publicadaEm ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
+          {publicadaEm ? `🟢 Publicada em ${new Date(publicadaEm).toLocaleDateString('pt-BR')}` : '⚪ Não publicada'}
+        </span>
+      }
+    >
+      <p className="text-sm text-slate-600 dark:text-slate-300">
+        Depois da cerimônia, publique a retrospectiva: ela fica na aba <strong>Retrospectiva</strong> para todos, com os números, o pódio,
+        os vencedores, todos os jogos zerados e o <strong>"Meu ano"</strong> de cada jogador. O portal guarda uma foto congelada da edição.
+      </p>
+      {edicao.active ? (
+        <p className="mt-3 text-sm font-semibold text-amber-700 dark:text-amber-300">
+          A {edicao.name} ainda está em andamento: faça a virada de edição antes de publicar.
+        </p>
+      ) : (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => publicar.mutate()}
+            disabled={publicar.isPending}
+            className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-secondary disabled:opacity-50"
+          >
+            {publicar.isPending ? 'Publicando...' : publicadaEm ? 'Atualizar retrospectiva' : 'Publicar retrospectiva'}
+          </button>
+          {publicadaEm && !confirmandoRemocao && (
+            <button type="button" onClick={() => setConfirmandoRemocao(true)} className="text-sm font-bold text-slate-500 hover:text-red-600 hover:underline">
+              Tirar do ar
+            </button>
+          )}
+          {confirmandoRemocao && (
+            <span className="inline-flex items-center gap-2 text-sm">
+              <span className="font-semibold text-red-700 dark:text-red-300">Tirar a retrospectiva do ar?</span>
+              <button type="button" onClick={() => despublicar.mutate()} className="rounded-lg bg-red-600 px-3 py-1 font-bold text-white hover:bg-red-700">
+                Sim
+              </button>
+              <button type="button" onClick={() => setConfirmandoRemocao(false)} className="rounded-lg px-3 py-1 font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+                Cancelar
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+      {aviso && (
+        <p className={`mt-3 rounded-xl px-4 py-3 text-sm font-semibold ${aviso.tipo === 'ok' ? 'bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300' : 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300'}`}>
+          {aviso.texto}
+        </p>
+      )}
+    </Card>
+  );
+}
+
 export default function AdminAwardsPage() {
   const [edicaoId, setEdicaoId] = useState(null);
   const [apresentando, setApresentando] = useState(false);
@@ -762,6 +845,8 @@ export default function AdminAwardsPage() {
       </Card>
 
       <EditorComunidade key={dados.edicao.id} edicaoId={dados.edicao.id} comunidade={dados.comunidade} />
+
+      <CardRetrospectiva edicao={dados.edicao} publicadaEm={dados.retrospectivaPublicadaEm} />
     </div>
   );
 }

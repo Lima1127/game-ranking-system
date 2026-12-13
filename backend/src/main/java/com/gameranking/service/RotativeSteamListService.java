@@ -36,7 +36,24 @@ public class RotativeSteamListService {
 
     /** Sorteia uma lista nova inteira e substitui a lista ativa (admin). */
     public RotativeListGenerationResponse drawNewList(UUID requesterId, UUID editionId) {
-        RotativeListService.SteamDrawContext context = rotativeListService.steamDrawContext(requesterId, editionId);
+        return sortear(rotativeListService.steamDrawContext(requesterId, editionId), requesterId);
+    }
+
+    /**
+     * Sorteio automatico do trimestre (jan, abr, jul, out): so sorteia se a lista deste trimestre
+     * ainda nao existir. Devolve true se sorteou.
+     */
+    public boolean sortearListaDoTrimestreSeFaltar(java.time.LocalDate hoje) {
+        return rotativeListService.contextoDoSorteioTrimestral(hoje)
+                .map(context -> {
+                    sortear(context, null);
+                    return true;
+                })
+                .orElse(false);
+    }
+
+    /** requesterId nulo = sorteio automatico. */
+    private RotativeListGenerationResponse sortear(RotativeListService.SteamDrawContext context, UUID requesterId) {
 
         // Primeiro os lancamentos do ano (a vaga mais dificil de preencher).
         List<SteamQueryGame> currentYear = drawService.drawCurrentYear(

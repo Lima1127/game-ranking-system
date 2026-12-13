@@ -34,9 +34,11 @@ Cada canal é independente: sem o webhook configurado, aquele canal fica desliga
 | ❌ Pedido cancelado | a **equipe** cancela um pedido (registro ou atualização) de alguém | o dono do pedido |
 | ✅ Obrigação aceita | o jogador aceita a obrigação | quem deu a obrigação |
 | ❌ Recusou / 🏳️ Desistiu / 🌓 Entregou pela metade | obrigação recusada (−3), abandonada (−3) ou parcial (−1) | quem deu a obrigação |
-| 🎲 Lista rotativa sorteada | nova rodada da lista (sorteio da Steam ou pelo arquivo-base), com os jogos | ninguém |
+| 🎲 Lista rotativa sorteada | nova rodada da lista (sorteio da Steam, automático a cada trimestre, ou pelo arquivo-base), com os jogos | ninguém |
 | 🔄 Troca na lista rotativa | a equipe troca um jogo da lista por outro | ninguém |
 | 🗓️ Edição encerrada | virada de edição, com campeão, pódio e a nova edição | ninguém |
+| 🗳️ Votação do Awards aberta | a equipe abre a votação das Categorias da Comunidade | ninguém |
+| 📜 Retrospectiva no ar | a equipe publica a retrospectiva da edição | ninguém |
 
 **Marcações (@):** só são marcados os jogadores que clicaram em **Conectar Discord** no Menu e deixaram
 as **marcações ligadas**. Quem não conectou aparece só pelo nome. Para a marcação notificar, a pessoa

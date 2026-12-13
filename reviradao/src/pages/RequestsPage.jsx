@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import ImagePreviewModal from '../components/ImagePreviewModal';
 import RuleEmojiStrip from '../components/RuleEmojiStrip';
 import ConferenciaSteam from '../components/ConferenciaSteam';
+import JanelaAnoLancamento from '../components/JanelaAnoLancamento';
 import { Etiqueta, EtiquetaStatus, EtiquetasDoJogo, STATUS, etiquetaCoop, etiquetaNeutra } from '../components/Etiquetas';
 import { isStaffRole } from '../utils/roles';
 import { formatarData, formatarDataHora, formatarHoras } from '../utils/formatarData';
@@ -65,6 +66,7 @@ export default function RequestsPage() {
   const [previewImage, setPreviewImage] = useState(null);
   const [groupActionKey, setGroupActionKey] = useState(null);
   const isAdmin = isStaffRole(user?.role);
+  const [jogoSemAno, setJogoSemAno] = useState(null);
   const buildProofUrl = (proofId) => `${api.defaults.baseURL}/uploads/proofs/${proofId}`;
 
   const { data: submissions = [], isLoading, error } = useQuery({
@@ -95,12 +97,22 @@ export default function RequestsPage() {
   /** "Lançado em 2022" (com link para a loja Steam, se o jogo estiver vinculado). */
   const infoLancamento = (submission) => {
     const game = jogoDoPedido(submission);
-    if (!game?.releaseYear && !game?.steamAppId) {
+    if (!game) {
+      return null;
+    }
+    // A equipe pode definir o ano de jogos sem ano (ex.: jogos fora da Steam), com sugestão da Wikidata.
+    const podeDefinirAno = isAdmin && !game.releaseYear;
+    if (!game.releaseYear && !game.steamAppId && !podeDefinirAno) {
       return null;
     }
     return (
       <span key="lancamento" className="inline-flex items-center gap-1.5">
         {game.releaseYear ? `Lançado em ${game.releaseYear}` : 'Ano de lançamento não informado'}
+        {podeDefinirAno && (
+          <button type="button" onClick={() => setJogoSemAno(game)} className="text-xs font-bold text-primary hover:underline">
+            Definir ano
+          </button>
+        )}
         {game.steamAppId && (
           <a
             href={`https://store.steampowered.com/app/${game.steamAppId}`}
@@ -508,6 +520,7 @@ export default function RequestsPage() {
         imageAlt={previewImage?.alt}
         onClose={() => setPreviewImage(null)}
       />
+      {jogoSemAno && <JanelaAnoLancamento jogo={jogoSemAno} onFechar={() => setJogoSemAno(null)} />}
     </div>
   );
 }
