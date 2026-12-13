@@ -172,6 +172,12 @@ export default function AdminEditionPage() {
             </p>
           </div>
         </div>
+        {preview.closingDate && preview.closingDate < atual.endsAt && (
+          <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">
+            📅 Ao confirmar, a <strong>{atual.name}</strong> será encerrada <strong>hoje ({formatarData(preview.closingDate)})</strong>, antes do
+            fim previsto ({formatarData(atual.endsAt)}). A nova edição precisa começar a partir de amanhã.
+          </p>
+        )}
       </Card>
 
       <Card>

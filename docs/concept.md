@@ -59,7 +59,9 @@ tomadas pelo grupo. Se o código e este documento divergirem, trate como bug e c
   - **Bloqueia** enquanto houver, na edição atual, pedido de registro, pedido de atualização ou
     obrigação em revisão pendentes: a equipe resolve tudo antes.
   - Obrigações **em aberto** (pendentes/aceitas) são encerradas como canceladas, **sem penalidade**.
-  - A nova edição precisa começar **depois do fim** da atual e não pode repetir o ano.
+  - **Fechamento quando o Fundador decidir:** se a virada for feita antes do fim previsto, a edição
+    atual termina **no dia da virada** (a data de fim é ajustada e fica no Log). A nova edição precisa
+    começar **depois do dia do fechamento** (a tela sugere o dia seguinte) e não pode repetir o ano.
   - Para confirmar, o Fundador digita o nome da edição atual. Fica no log (`EDITION_ROLLOVER`).
   - A edição antiga fica **só para consulta**: o ranking dela fica congelado e aparece no seletor
     de edição da tela Ranking. A nova começa do zero (ranking, obrigações e lista rotativa).
@@ -295,6 +297,7 @@ Zerou pela primeira vez, foi o primeiro da edição, 30h, sem platina:
 | 21/11/2026 | **Virada de edição** pelo Fundador, bloqueada por pendências; obrigações abertas encerradas sem penalidade. |
 | 21/11/2026 | O mesmo jogo pode ser registrado de novo **em outra edição**. |
 | 21/11/2026 | Rankings de edições encerradas ficam visíveis (só consulta) no seletor do Ranking. |
+| 14/12/2026 | A edição pode ser **encerrada antes do fim previsto**: termina no dia da virada. |
 | 13/12/2026 | Lista rotativa troca **sozinha a cada trimestre** (jan, abr, jul, out). |
 | 13/12/2026 | **Retrospectiva** pública, publicada pela equipe depois da cerimônia (foto congelada). |
 | 13/12/2026 | Ano de lançamento de jogos fora da Steam sugerido pela **Wikidata**, com confirmação da equipe. |
