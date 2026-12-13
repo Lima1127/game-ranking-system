@@ -13,7 +13,9 @@ public record AwardsResponse(
         Numeros numeros,
         List<Categoria> categorias,
         List<Indicado> podio,
-        Comunidade comunidade
+        Comunidade comunidade,
+        // Quando a Retrospectiva publica desta edicao foi publicada (null = ainda nao).
+        OffsetDateTime retrospectivaPublicadaEm
 ) {
 
     /** Abertura: "O Reviradao em numeros". */

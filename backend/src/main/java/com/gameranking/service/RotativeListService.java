@@ -1,5 +1,13 @@
 package com.gameranking.service;
 
+import java.util.Optional;
+
+import java.time.LocalDate;
+
+import com.gameranking.repository.RotativePeriodRepository;
+
+import com.gameranking.domain.model.RotativePeriod;
+
 import com.gameranking.notification.PortalNotifications;
 
 import com.gameranking.common.exception.BusinessException;
@@ -56,6 +64,7 @@ public class RotativeListService {
     private final GameService gameService;
     private final AdminAuditLogService adminAuditLogService;
     private final PortalNotifications portalNotifications;
+    private final RotativePeriodRepository rotativePeriodRepository;
 
     @Transactional(readOnly = true)
     public List<RotativeListEntryResponse> list(UUID editionId) {
@@ -90,6 +99,23 @@ public class RotativeListService {
         return new SteamDrawContext(edition.getId(), edition.getYear(), drawExclusions(edition.getId()));
     }
 
+    /**
+     * Sorteio automatico do trimestre: devolve o contexto do sorteio so se hoje estiver dentro da
+     * edicao ativa e a lista deste trimestre ainda nao tiver sido sorteada (pela equipe ou automatico).
+     */
+    @Transactional(readOnly = true)
+    public Optional<SteamDrawContext> contextoDoSorteioTrimestral(LocalDate hoje) {
+        return editionRepository.findByActiveTrue()
+                .filter(edition -> !hoje.isBefore(edition.getStartsAt()) && !hoje.isAfter(edition.getEndsAt()))
+                .filter(edition -> !rotativePeriodRepository.existsByEditionIdAndPeriodo(edition.getId(), periodoDe(hoje)))
+                .map(edition -> new SteamDrawContext(edition.getId(), edition.getYear(), drawExclusions(edition.getId())));
+    }
+
+    /** Trimestre de uma data: jan-mar = T1, abr-jun = T2, jul-set = T3, out-dez = T4. Ex.: "2027-T1". */
+    public static String periodoDe(LocalDate data) {
+        return data.getYear() + "-T" + ((data.getMonthValue() - 1) / 3 + 1);
+    }
+
     /** Troca a lista ativa inteira pelos jogos sorteados da Steam (nova rodada). */
     @Transactional
     public RotativeListGenerationResponse replaceWithSteamDraw(
@@ -98,7 +124,8 @@ public class RotativeListService {
             Map<RotativeReviewBand, List<SteamQueryGame>> drawn,
             String warning
     ) {
-        User admin = ensureAdmin(requesterId);
+        // requesterId nulo = sorteio automatico do trimestre (feito pelo proprio portal).
+        User admin = requesterId == null ? null : ensureAdmin(requesterId);
         Edition edition = resolveEdition(editionId);
 
         List<RotativeListEntry> currentActiveEntries = rotativeListEntryRepository.findActiveByEditionId(edition.getId());
@@ -117,10 +144,15 @@ public class RotativeListService {
         rotativeListEntryRepository.saveAll(created);
 
         long flagged = created.stream().filter(entry -> entry.getFlaggedTags() != null).count();
-        adminAuditLogService.log(admin, "ROTATIVE_LIST_DRAWN", null,
-                "Lista #" + nextRound + " sorteada da Steam com " + created.size() + " jogos"
-                        + (flagged > 0 ? " (" + flagged + " com tags marcadas)" : "") + "."
-                        + (warning != null ? " " + warning : ""));
+        String detalhes = "Lista #" + nextRound + " sorteada da Steam com " + created.size() + " jogos"
+                + (flagged > 0 ? " (" + flagged + " com tags marcadas)" : "") + "."
+                + (warning != null ? " " + warning : "");
+        if (admin == null) {
+            adminAuditLogService.logDoSistema("ROTATIVE_LIST_DRAWN", "Sorteio automático do trimestre. " + detalhes);
+        } else {
+            adminAuditLogService.log(admin, "ROTATIVE_LIST_DRAWN", null, detalhes);
+        }
+        registrarTrimestre(edition, admin == null);
         portalNotifications.listaRotativaSorteada(nextRound, created.stream().map(entry -> entry.getGame().getName()).toList());
 
         return new RotativeListGenerationResponse(nextRound, 0, created.size(), created.size(), warning);
@@ -351,6 +383,24 @@ public class RotativeListService {
         List<UUID> shuffled = new ArrayList<>(source);
         Collections.shuffle(shuffled);
         return shuffled.subList(0, Math.min(amount, shuffled.size()));
+    }
+
+    /** Marca o trimestre de hoje como sorteado (se hoje estiver dentro da edicao). */
+    private void registrarTrimestre(Edition edition, boolean automatico) {
+        LocalDate hoje = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"));
+        if (hoje.isBefore(edition.getStartsAt()) || hoje.isAfter(edition.getEndsAt())) {
+            return;
+        }
+        String periodo = periodoDe(hoje);
+        if (!rotativePeriodRepository.existsByEditionIdAndPeriodo(edition.getId(), periodo)) {
+            rotativePeriodRepository.save(RotativePeriod.builder()
+                    .id(UUID.randomUUID())
+                    .edition(edition)
+                    .periodo(periodo)
+                    .automatico(automatico)
+                    .sorteadoEm(OffsetDateTime.now())
+                    .build());
+        }
     }
 
     private User ensureAdmin(UUID requesterId) {

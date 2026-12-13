@@ -19,6 +19,7 @@ import AdminUsersPage from './pages/AdminUsersPage';
 import AdminEditionPage from './pages/AdminEditionPage';
 import AdminAwardsPage from './pages/AdminAwardsPage';
 import AwardsVotePage from './pages/AwardsVotePage';
+import RetrospectivaPage from './pages/RetrospectivaPage';
 import { isStaffRole } from './utils/roles';
 import { BarraInferior, CabecalhoSite } from './components/CabecalhoSite';
 
@@ -210,6 +211,16 @@ function AppContent({ isDarkMode, onToggleTheme }) {
               <AdminAuditLogsPage />
             </MainLayout>
           </AdminRoute>
+        }
+      />
+      <Route
+        path="/retrospectiva"
+        element={
+          <ProtectedRoute>
+            <MainLayout isDarkMode={isDarkMode} onToggleTheme={onToggleTheme}>
+              <RetrospectivaPage />
+            </MainLayout>
+          </ProtectedRoute>
         }
       />
       <Route

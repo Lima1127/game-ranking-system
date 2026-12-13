@@ -317,6 +317,12 @@ public class PortalNotifications {
                 Cores.DOURADO, "/awards/votar");
     }
 
+    /** A equipe publicou a Retrospectiva de uma edicao encerrada. */
+    public void retrospectivaPublicada(String edicao, java.util.UUID editionId) {
+        publico("📜 Retrospectiva do " + edicao + " no ar!", "Os números, o pódio, os vencedores do Awards, todos os jogos zerados e o "
+                + "**seu ano** em um cartão só. Bora relembrar! 🎮", Cores.ROXO, "/retrospectiva?edicao=" + editionId);
+    }
+
     /** Virada de edicao: campeao e podio da edicao que acabou (lidos depois de salvar). */
     public void edicaoVirada(UUID edicaoAntigaId, String edicaoAntiga, String edicaoNova, LocalDate inicio, LocalDate fim) {
         notifier.enviarDepois(Canal.PUBLICO, () -> Optional.of(

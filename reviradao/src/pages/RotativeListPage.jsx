@@ -20,6 +20,13 @@ function formatFileSize(size) {
   return `${(size / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+/** Primeiro dia do próximo trimestre (janeiro, abril, julho ou outubro). Ex.: "1º de abril". */
+function proximaTroca(hoje = new Date()) {
+  const proximoMes = (Math.floor(hoje.getMonth() / 3) + 1) * 3; // 3, 6, 9 ou 12 (12 = janeiro seguinte)
+  const data = new Date(hoje.getFullYear(), proximoMes, 1);
+  return `1º de ${data.toLocaleDateString('pt-BR', { month: 'long' })}`;
+}
+
 export default function RotativeListPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -144,6 +151,9 @@ Atenção: ${warning}` : ''}`);
         <h1 className="text-4xl font-black text-slate-900 dark:text-slate-100">Lista Rotativa</h1>
         <p className="mt-2 text-slate-600 dark:text-slate-300">
           Completar um jogo desta lista gera <strong>+3 pontos</strong>. Quando o jogo e concluido, ele sai automaticamente da lista ativa.
+        </p>
+        <p className="mt-1 text-sm font-semibold text-primary">
+          🔄 A lista troca sozinha a cada trimestre. Próxima troca: {proximaTroca()}.
         </p>
       </div>
 
