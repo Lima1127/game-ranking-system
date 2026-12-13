@@ -69,12 +69,19 @@ public class EditionService {
 
     @Transactional(readOnly = true)
     public EditionRolloverPreviewResponse preview(UUID requesterId) {
+        return preview(requesterId, hojeEmBrasilia());
+    }
+
+    EditionRolloverPreviewResponse preview(UUID requesterId, LocalDate hoje) {
         ensureFundador(requesterId);
         Edition current = activeEdition();
         Pendencias pendencias = contarPendencias(current);
 
+        // A nova edicao comeca no dia seguinte ao fechamento e vai ate o fim do ano seguinte.
         int nextYear = current.getYear() + 1;
-        LocalDate nextStart = current.getEndsAt().plusDays(1);
+        LocalDate fechamento = dataDeFechamento(current, hoje);
+        LocalDate nextStart = fechamento.plusDays(1);
+        LocalDate nextEnd = LocalDate.of(nextYear, 12, 31);
         return new EditionRolloverPreviewResponse(
                 EditionResponse.from(current),
                 pendencias.completions(),
@@ -85,12 +92,17 @@ public class EditionService {
                 "Reviradao " + nextYear,
                 nextYear,
                 nextStart,
-                nextStart.plusYears(1).minusDays(1)
+                nextEnd.isAfter(nextStart) ? nextEnd : nextStart.plusYears(1).minusDays(1),
+                fechamento
         );
     }
 
     @Transactional
     public EditionResponse rollover(UUID requesterId, EditionRolloverRequest request) {
+        return rollover(requesterId, request, hojeEmBrasilia());
+    }
+
+    EditionResponse rollover(UUID requesterId, EditionRolloverRequest request, LocalDate hoje) {
         User fundador = ensureFundador(requesterId);
 
         // Trava a edicao ANTES de conferir: aprovacoes/recalculos em andamento terminam antes da virada,
@@ -110,7 +122,13 @@ public class EditionService {
         }
 
         String name = request.name().trim();
-        validarNovaEdicao(current, name, request);
+        // Fechamento quando o Fundador decide: se for antes do fim previsto, a edicao termina hoje.
+        LocalDate fechamento = dataDeFechamento(current, hoje);
+        validarNovaEdicao(current, fechamento, name, request);
+        LocalDate fimPrevisto = current.getEndsAt();
+        if (fechamento.isBefore(fimPrevisto)) {
+            current.setEndsAt(fechamento);
+        }
 
         List<Obligation> abertas = obligationRepository.findAllByEditionIdAndStatusIn(current.getId(), OPEN_TO_CLOSE);
         OffsetDateTime agora = OffsetDateTime.now();
@@ -137,7 +155,9 @@ public class EditionService {
                 fundador,
                 "EDITION_ROLLOVER",
                 null,
-                "Edicao " + current.getName() + " encerrada. Nova edicao ativa: " + next.getName()
+                "Edicao " + current.getName() + " encerrada em " + current.getEndsAt()
+                        + (current.getEndsAt().isBefore(fimPrevisto) ? " (antes do fim previsto, " + fimPrevisto + ")" : "")
+                        + ". Nova edicao ativa: " + next.getName()
                         + " (" + next.getStartsAt() + " a " + next.getEndsAt() + "). Obrigacoes abertas encerradas sem penalidade: "
                         + abertas.size() + "."
         );
@@ -146,15 +166,27 @@ public class EditionService {
         return EditionResponse.from(next);
     }
 
-    private void validarNovaEdicao(Edition current, String name, EditionRolloverRequest request) {
+    /** Ultimo dia da edicao atual se a virada for feita hoje: o fim previsto, ou hoje se for antes. */
+    static LocalDate dataDeFechamento(Edition current, LocalDate hoje) {
+        if (hoje.isBefore(current.getStartsAt())) {
+            return current.getStartsAt();
+        }
+        return hoje.isBefore(current.getEndsAt()) ? hoje : current.getEndsAt();
+    }
+
+    private static LocalDate hojeEmBrasilia() {
+        return LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"));
+    }
+
+    private void validarNovaEdicao(Edition current, LocalDate fechamento, String name, EditionRolloverRequest request) {
         if (name.isEmpty()) {
             throw new BusinessException("Informe o nome da nova edicao");
         }
         if (request.startsAt().isAfter(request.endsAt())) {
             throw new BusinessException("A data de inicio precisa ser antes da data de fim");
         }
-        if (!request.startsAt().isAfter(current.getEndsAt())) {
-            throw new BusinessException("A nova edicao precisa comecar depois do fim da edicao atual (" + current.getEndsAt() + ")");
+        if (!request.startsAt().isAfter(fechamento)) {
+            throw new BusinessException("A nova edicao precisa comecar depois do fechamento da edicao atual (" + fechamento + ")");
         }
         if (editionRepository.existsByYear(request.year())) {
             throw new BusinessException("Ja existe uma edicao do ano " + request.year());
