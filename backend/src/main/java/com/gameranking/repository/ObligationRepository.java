@@ -16,6 +16,8 @@ public interface ObligationRepository extends JpaRepository<Obligation, UUID> {
 
     long countByStatusIn(List<ObligationStatus> statuses);
 
+    List<Obligation> findAllByEditionId(UUID editionId);
+
     List<Obligation> findAllByEditionIdAndStatusIn(UUID editionId, List<ObligationStatus> statuses);
 
     long countByEditionIdAndAssignedByIdAndSlotConsumedTrue(UUID editionId, UUID assignedById);

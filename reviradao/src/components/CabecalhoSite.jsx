@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Award,
   CalendarClock,
   ChevronDown,
   ClipboardList,
@@ -35,6 +36,7 @@ const ABAS_ADMIN = [
   { to: '/admin/records', rotulo: 'Registros', icone: FileText },
   { to: '/admin/users', rotulo: 'Usuários', icone: Users },
   { to: '/admin/logs', rotulo: 'Logs', icone: ClipboardList },
+  { to: '/admin/awards', rotulo: 'Awards', icone: Award },
   { to: '/admin/edition', rotulo: 'Virada de edição', icone: CalendarClock, soFundador: true },
 ];
 

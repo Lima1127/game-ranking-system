@@ -310,6 +310,13 @@ public class PortalNotifications {
                 Cores.ROXO, "/rotative-list");
     }
 
+    /** A equipe abriu a votacao das Categorias da Comunidade do Awards. */
+    public void votacaoDoAwardsAberta(String edicao, int categorias) {
+        publico("🗳️ Votação do Awards aberta!", "Chegou a hora de votar nas **Categorias da Comunidade** do **" + edicao + "** ("
+                + categorias + (categorias == 1 ? " categoria" : " categorias") + "). Os resultados só aparecem na cerimônia! 🏆",
+                Cores.DOURADO, "/awards/votar");
+    }
+
     /** Virada de edicao: campeao e podio da edicao que acabou (lidos depois de salvar). */
     public void edicaoVirada(UUID edicaoAntigaId, String edicaoAntiga, String edicaoNova, LocalDate inicio, LocalDate fim) {
         notifier.enviarDepois(Canal.PUBLICO, () -> Optional.of(
