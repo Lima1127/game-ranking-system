@@ -240,6 +240,23 @@ Zerou pela primeira vez, foi o primeiro da edição, 30h, sem platina:
   apaga e regenera os pontos de conclusão da edição. Pode mover o "Primeiro no Reviradão" de dono.
   Café com leite e lista rotativa ficam como foram gravados; pontos de obrigação não são mexidos.
 
+### Awards (cerimônia de fim de edição)
+- Tela **Admin → Awards** (só a equipe, para não dar spoiler). Apresenta em tela cheia, com indicados
+  e "e o vencedor é..." revelado por clique. Sem spoiler: os indicados aparecem embaralhados e
+  sem números; os valores e o vencedor só aparecem no clique da revelação. Ordem: números do ano → Resenha 👀 → Comunidade → Principais 🏆 → Pódio.
+  A Comunidade só aparece se alguma categoria dela receber votos.
+- **Categorias calculadas** (direto dos registros, ninguém conta na mão): até **3 posições**; quem
+  empata fica junto na mesma posição ("Caio & Davizão — 2 platinas"). Categorias por jogo (recorde de
+  horas, speedrun, jogo mais antigo) mostram até 3 registros. Categoria sem dados fica de fora sozinha.
+  - "Jogo zerado" = registro aprovado que não é só participação no Hype.
+  - **Jogos lançados no ano**: pelo ano de lançamento do catálogo **ou** pela marcação "Em dia".
+  - **Jogos antigos**: lançados em **2010 ou antes**.
+  - **Ultrapassador Serial**: refaz o ano pela data em que cada jogo foi zerado (aproximação).
+- **Categorias da Comunidade**: a equipe cria as categorias e as opções, e **abre a votação**
+  (avisa no Discord). Os jogadores votam em **Menu → Votação do Awards**: 1 voto por categoria, dá para
+  trocar até fechar, voto secreto, **não vale votar em si mesmo**. Os 3 mais votados viram os indicados.
+  Tirar uma opção apaga os votos que ela tinha.
+
 ---
 
 ## 4. Decisões registradas
@@ -259,6 +276,7 @@ Zerou pela primeira vez, foi o primeiro da edição, 30h, sem platina:
 | 21/11/2026 | **Virada de edição** pelo Fundador, bloqueada por pendências; obrigações abertas encerradas sem penalidade. |
 | 21/11/2026 | O mesmo jogo pode ser registrado de novo **em outra edição**. |
 | 21/11/2026 | Rankings de edições encerradas ficam visíveis (só consulta) no seletor do Ranking. |
+| 13/12/2026 | **Awards**: categorias calculadas automaticamente (empates juntos na mesma posição) + **Categorias da Comunidade** votadas pelos jogadores. |
 
 ## Regras ainda não definidas
 
