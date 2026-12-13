@@ -181,7 +181,7 @@ class AwardsCalculatorTest {
         assertThat(categorias.stream().filter(c -> c.bloco().equals("RESENHA")).map(Categoria::titulo))
                 .containsExactly("Carrasco", "Arregão do Ano", "Arqueólogo", "Speedrunner", "Ultrapassador Serial", "Café com Leite de Ouro");
         assertThat(categorias.stream().filter(c -> c.bloco().equals("PRINCIPAL")).map(Categoria::titulo))
-                .containsExactly("Hype Master", "Palavra de Honra", "Dupla Dinâmica", "Girou, Zerou", "Old School", "Antenado",
+                .containsExactly("Hype Master", "Palavra de Honra", "Dupla Dinâmica", "Dono da Roleta", "Old School", "Antenado",
                         "Focado", "Caçador de Troféus", "Sem Vida Social", "Maratonista");
     }
 

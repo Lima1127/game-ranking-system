@@ -104,7 +104,7 @@ final class AwardsCalculator {
                 calc.porPessoa("PALAVRA_DE_HONRA", "PRINCIPAL", "✅", "Palavra de Honra", "Obrigações cumpridas",
                         calc.contar(calc.obrigacoesCumpridas(), Obligation::getAssignedTo), n -> plural(n, "jogo", "jogos")),
                 calc.duplaDinamica(),
-                calc.porPessoa("GIROU_ZEROU", "PRINCIPAL", "🎰", "Girou, Zerou", "Jogos zerados da lista rotativa",
+                calc.porPessoa("DONO_DA_ROLETA", "PRINCIPAL", "🎡", "Dono da Roleta", "Jogos zerados da lista rotativa",
                         calc.contarRegra("ROTATIVE_LIST_BONUS"), n -> plural(n, "jogo", "jogos")),
                 calc.porPessoa("OLD_SCHOOL", "PRINCIPAL", "🕹️", "Old School", "Jogos antigos (lançados em " + ANO_JOGO_ANTIGO + " ou antes)",
                         calc.contar(calc.zerados.stream().filter(c -> c.getGame().getReleaseYear() != null
