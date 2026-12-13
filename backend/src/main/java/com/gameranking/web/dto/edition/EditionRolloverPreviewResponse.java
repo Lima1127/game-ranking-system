@@ -17,6 +17,8 @@ public record EditionRolloverPreviewResponse(
         String suggestedName,
         Integer suggestedYear,
         LocalDate suggestedStartsAt,
-        LocalDate suggestedEndsAt
+        LocalDate suggestedEndsAt,
+        // Dia em que a edicao atual termina se a virada for feita agora (hoje, se for antes do fim previsto).
+        LocalDate closingDate
 ) {
 }

@@ -29,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -47,6 +48,9 @@ class EditionServiceTest {
     private final EditionService service = new EditionService(
             editionRepository, completionRepository, updateRepository, obligationRepository, userRepository, auditLogService,
             portalNotifications);
+
+    /** "Hoje" fixo nos testes: o ultimo dia previsto da edicao 2026. */
+    private static final LocalDate FIM_PREVISTO = LocalDate.of(2026, 12, 31);
 
     private final User fundador = user(UserRole.FUNDADOR);
     private final User cofundador = user(UserRole.COFUNDADOR);
@@ -69,7 +73,7 @@ class EditionServiceTest {
 
     @Test
     void previewSugereOAnoSeguinteESemPendenciasLiberaAVirada() {
-        EditionRolloverPreviewResponse preview = service.preview(fundador.getId());
+        EditionRolloverPreviewResponse preview = service.preview(fundador.getId(), FIM_PREVISTO);
 
         assertThat(preview.canRollover()).isTrue();
         assertThat(preview.suggestedName()).isEqualTo("Reviradao 2027");
@@ -80,8 +84,8 @@ class EditionServiceTest {
 
     @Test
     void soOFundadorPodeVirar() {
-        assertThatThrownBy(() -> service.preview(cofundador.getId())).isInstanceOf(BusinessException.class);
-        assertThatThrownBy(() -> service.rollover(cofundador.getId(), pedido2027())).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.preview(cofundador.getId(), FIM_PREVISTO)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.rollover(cofundador.getId(), pedido2027(), FIM_PREVISTO)).isInstanceOf(BusinessException.class);
         verify(editionRepository, never()).saveAndFlush(any());
     }
 
@@ -89,8 +93,8 @@ class EditionServiceTest {
     void pedidoPendenteBloqueiaAVirada() {
         when(completionRepository.countByEditionIdAndStatus(atual.getId(), CompletionStatus.PENDING)).thenReturn(2L);
 
-        assertThat(service.preview(fundador.getId()).canRollover()).isFalse();
-        assertThatThrownBy(() -> service.rollover(fundador.getId(), pedido2027()))
+        assertThat(service.preview(fundador.getId(), FIM_PREVISTO).canRollover()).isFalse();
+        assertThatThrownBy(() -> service.rollover(fundador.getId(), pedido2027(), FIM_PREVISTO))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("pendencias");
         assertThat(atual.getActive()).isTrue();
@@ -99,11 +103,11 @@ class EditionServiceTest {
     @Test
     void atualizacaoPendenteOuObrigacaoEmRevisaoTambemBloqueiam() {
         when(updateRepository.countByCompletionEditionIdAndStatus(atual.getId(), CompletionUpdateStatus.PENDING)).thenReturn(1L);
-        assertThatThrownBy(() -> service.rollover(fundador.getId(), pedido2027())).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.rollover(fundador.getId(), pedido2027(), FIM_PREVISTO)).isInstanceOf(BusinessException.class);
 
         when(updateRepository.countByCompletionEditionIdAndStatus(atual.getId(), CompletionUpdateStatus.PENDING)).thenReturn(0L);
         when(obligationRepository.countByEditionIdAndStatusIn(atual.getId(), EditionService.UNDER_REVIEW)).thenReturn(1L);
-        assertThatThrownBy(() -> service.rollover(fundador.getId(), pedido2027())).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.rollover(fundador.getId(), pedido2027(), FIM_PREVISTO)).isInstanceOf(BusinessException.class);
     }
 
     @Test
@@ -112,7 +116,7 @@ class EditionServiceTest {
         when(obligationRepository.findAllByEditionIdAndStatusIn(atual.getId(), EditionService.OPEN_TO_CLOSE))
                 .thenReturn(List.of(aceita));
 
-        EditionResponse nova = service.rollover(fundador.getId(), pedido2027());
+        EditionResponse nova = service.rollover(fundador.getId(), pedido2027(), FIM_PREVISTO);
 
         assertThat(atual.getActive()).isFalse();
         assertThat(nova.active()).isTrue();
@@ -130,7 +134,7 @@ class EditionServiceTest {
     void recusaSeAEdicaoMostradaNaTelaJaNaoEstaAtiva() {
         atual.setActive(false);   // outra pessoa ja fez a virada
 
-        assertThatThrownBy(() -> service.rollover(fundador.getId(), pedido2027()))
+        assertThatThrownBy(() -> service.rollover(fundador.getId(), pedido2027(), FIM_PREVISTO))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("mudou");
     }
@@ -139,17 +143,58 @@ class EditionServiceTest {
     void validaDatasEAnoDaNovaEdicao() {
         // comeca antes do fim da atual
         assertThatThrownBy(() -> service.rollover(fundador.getId(),
-                new EditionRolloverRequest(atual.getId(), "Reviradao 2027", 2027, LocalDate.of(2026, 12, 1), LocalDate.of(2027, 12, 31))))
+                new EditionRolloverRequest(atual.getId(), "Reviradao 2027", 2027, LocalDate.of(2026, 12, 1), LocalDate.of(2027, 12, 31)), FIM_PREVISTO))
                 .isInstanceOf(BusinessException.class);
         // inicio depois do fim
         assertThatThrownBy(() -> service.rollover(fundador.getId(),
-                new EditionRolloverRequest(atual.getId(), "Reviradao 2027", 2027, LocalDate.of(2027, 12, 31), LocalDate.of(2027, 1, 1))))
+                new EditionRolloverRequest(atual.getId(), "Reviradao 2027", 2027, LocalDate.of(2027, 12, 31), LocalDate.of(2027, 1, 1)), FIM_PREVISTO))
                 .isInstanceOf(BusinessException.class);
         // ano repetido
         when(editionRepository.existsByYear(2027)).thenReturn(true);
-        assertThatThrownBy(() -> service.rollover(fundador.getId(), pedido2027())).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.rollover(fundador.getId(), pedido2027(), FIM_PREVISTO)).isInstanceOf(BusinessException.class);
 
         assertThat(atual.getActive()).isTrue();
+    }
+
+    @Test
+    void fechamentoAntecipadoSugereComecarNoDiaSeguinte() {
+        EditionRolloverPreviewResponse preview = service.preview(fundador.getId(), LocalDate.of(2026, 12, 14));
+
+        assertThat(preview.closingDate()).isEqualTo(LocalDate.of(2026, 12, 14));
+        assertThat(preview.suggestedStartsAt()).isEqualTo(LocalDate.of(2026, 12, 15));
+        assertThat(preview.suggestedEndsAt()).isEqualTo(LocalDate.of(2027, 12, 31));
+        assertThat(preview.suggestedYear()).isEqualTo(2027);
+    }
+
+    @Test
+    void viradaAntesDoFimPrevistoEncerraAEdicaoNoDiaDaVirada() {
+        LocalDate hoje = LocalDate.of(2026, 12, 14);
+
+        EditionResponse nova = service.rollover(fundador.getId(),
+                new EditionRolloverRequest(atual.getId(), "Reviradao 2027", 2027, LocalDate.of(2026, 12, 15), LocalDate.of(2027, 12, 31)), hoje);
+
+        assertThat(atual.getEndsAt()).isEqualTo(hoje);
+        assertThat(atual.getActive()).isFalse();
+        assertThat(nova.startsAt()).isEqualTo(LocalDate.of(2026, 12, 15));
+        verify(auditLogService).log(eq(fundador), eq("EDITION_ROLLOVER"), eq(null), contains("antes do fim previsto"));
+    }
+
+    @Test
+    void novaEdicaoNaoPodeComecarNoProprioDiaDoFechamento() {
+        LocalDate hoje = LocalDate.of(2026, 12, 14);
+
+        assertThatThrownBy(() -> service.rollover(fundador.getId(),
+                new EditionRolloverRequest(atual.getId(), "Reviradao 2027", 2027, hoje, LocalDate.of(2027, 12, 31)), hoje))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("2026-12-14");
+        assertThat(atual.getEndsAt()).isEqualTo(LocalDate.of(2026, 12, 31));
+        assertThat(atual.getActive()).isTrue();
+    }
+
+    @Test
+    void viradaNoFimPrevistoOuDepoisNaoMudaAData() {
+        assertThat(EditionService.dataDeFechamento(atual, LocalDate.of(2027, 1, 10))).isEqualTo(LocalDate.of(2026, 12, 31));
+        assertThat(EditionService.dataDeFechamento(atual, LocalDate.of(2026, 12, 31))).isEqualTo(LocalDate.of(2026, 12, 31));
     }
 
     private EditionRolloverRequest pedido2027() {
