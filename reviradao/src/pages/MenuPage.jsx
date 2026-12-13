@@ -126,6 +126,14 @@ export default function MenuPage() {
   });
   const pedidosSenhaParaVoce = pedidosSenha.filter((pedido) => pedido.canDecide);
 
+  // Votação do Awards aberta: chama o jogador para votar (204 = nenhuma votação).
+  const { data: votacaoAwards } = useQuery({
+    queryKey: ['awards-votacao-menu'],
+    queryFn: async () => (await api.get('/awards/votacao')).data || null,
+    enabled: Boolean(user?.id),
+  });
+  const faltamVotar = votacaoAwards ? votacaoAwards.categorias.filter((c) => !c.meuVoto).length : 0;
+
   const dataReady = !rankingLoading && !completionsLoading;
   const frase = useMemo(() => (dataReady ? sortearFrase(stats, sorteio) : null), [dataReady, stats, sorteio]);
 
@@ -173,6 +181,24 @@ export default function MenuPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-8">
       <h1 className="text-4xl font-bold">Menu</h1>
+
+      {votacaoAwards && (
+        <Link
+          to="/awards/votar"
+          className="flex items-center gap-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-600 px-5 py-4 font-bold text-amber-950 shadow-lg transition hover:brightness-105"
+        >
+          <span className="text-3xl" aria-hidden="true">🗳️</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-black">A votação do Awards está aberta!</span>
+            <span className="block text-sm font-semibold">
+              {faltamVotar > 0
+                ? `Faltam ${faltamVotar} ${faltamVotar === 1 ? 'categoria' : 'categorias'} para você votar.`
+                : 'Você já votou em tudo. Dá para trocar até a votação fechar.'}
+            </span>
+          </span>
+          <span className="hidden text-sm sm:block">Votar →</span>
+        </Link>
+      )}
 
       {/* Fundo mais escuro que o roxo da marca: melhora o contraste da frase dourada,
           principalmente no tema escuro. */}
