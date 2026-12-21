@@ -42,6 +42,15 @@ public class ObligationService {
             ObligationStatus.REVIEW_PENDING_COMPLETION
     );
 
+    /**
+     * Quem enviou so cancela antes de a entrega comecar: depois que o alvo mandou a obrigacao para
+     * revisao (ou enviou o registro do jogo), cancelar tiraria dele o +3 da conclusao.
+     */
+    private static final List<ObligationStatus> SENDER_CANCELLABLE_STATUSES = List.of(
+            ObligationStatus.PENDING,
+            ObligationStatus.ACCEPTED
+    );
+
     private final ObligationRepository obligationRepository;
     private final EditionRepository editionRepository;
     private final UserRepository userRepository;
@@ -192,6 +201,18 @@ public class ObligationService {
         if (isAssignedBy) {
             if (!ACTIVE_TARGET_STATUSES.contains(obligation.getStatus())) {
                 throw new BusinessException("O emissor so pode cancelar obrigacoes ativas");
+            }
+            if (!SENDER_CANCELLABLE_STATUSES.contains(obligation.getStatus())) {
+                throw new BusinessException("A obrigacao ja esta em revisao e nao pode mais ser cancelada por quem enviou");
+            }
+            if (completionRepository.existsByUserIdAndGameIdAndEditionIdAndStatus(
+                    obligation.getAssignedTo().getId(),
+                    obligation.getGame().getId(),
+                    obligation.getEdition().getId(),
+                    CompletionStatus.PENDING)) {
+                throw new BusinessException(obligation.getAssignedTo().getDisplayName()
+                        + " ja enviou o registro de " + obligation.getGame().getName()
+                        + " e ele aguarda aprovacao: a obrigacao nao pode mais ser cancelada");
             }
 
             scoreEventRepository.deleteByObligationId(obligation.getId());

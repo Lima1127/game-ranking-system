@@ -28,6 +28,7 @@ public interface CompletionRepository extends JpaRepository<Completion, UUID> {
     @Query("select distinct c.user.id from Completion c where c.game.id = :gameId and c.edition.id = :editionId and c.status <> :status")
     List<UUID> listUserIdsByGameIdAndEditionIdAndStatusNot(UUID gameId, UUID editionId, CompletionStatus status);
     boolean existsByUserIdAndGameIdAndStatus(UUID userId, UUID gameId, CompletionStatus status);
+    boolean existsByUserIdAndGameIdAndEditionIdAndStatus(UUID userId, UUID gameId, UUID editionId, CompletionStatus status);
     Optional<Completion> findByIdAndEditionId(UUID completionId, UUID editionId);
 
     /**
