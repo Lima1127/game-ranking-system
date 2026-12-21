@@ -32,7 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -639,7 +638,8 @@ public class CompletionService {
             preview.add("ROTATIVE_LIST_BONUS");
         }
         if (!hypeParticipationOnly && hasUnderdogPreview(edition.getId(), completion.getUser().getId(), completion.getCompletedAt())) {
-            preview.addAll(Arrays.asList("UNDERDOG_BONUS", "UNDERDOG_BONUS", "UNDERDOG_BONUS"));
+            // Um unico evento de +3, igual ao que o ScoringEngine grava na aprovacao.
+            preview.add("UNDERDOG_BONUS");
         }
         if (isPendingObligationCompletion(completion)) {
             preview.add("OBLIGATION_COMPLETED");
