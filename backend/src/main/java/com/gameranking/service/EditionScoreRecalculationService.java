@@ -45,8 +45,13 @@ public class EditionScoreRecalculationService {
         Map<UUID, UUID> firstOwnerByGame = new HashMap<>();
         int regeneratedEvents = 0;
 
-        // 1) Primeiro na edicao: continua pela ordem de aprovacao.
+        // 1) Primeiro na edicao: continua pela ordem de aprovacao. So participacao no Hype nao
+        // zerou o jogo: nao ganha o bonus e nao tira o bonus de quem zerou depois.
         for (Completion completion : approvedCompletions) {
+            if (!contaParaPrimeiroNaEdicao(completion)) {
+                completion.setFirstInEdition(false);
+                continue;
+            }
             UUID owner = firstInEditionOwner(completion);
             UUID firstOwner = firstOwnerByGame.putIfAbsent(completion.getGame().getId(), owner);
             boolean firstInEdition = firstOwner == null || firstOwner.equals(owner);
@@ -85,6 +90,11 @@ public class EditionScoreRecalculationService {
         }
 
         return new RecalculationResult(approvedCompletions.size(), regeneratedEvents);
+    }
+
+    /** Registro que zerou o jogo (nao e so participacao no Hype) e pode ser o primeiro da edicao. */
+    static boolean contaParaPrimeiroNaEdicao(Completion completion) {
+        return !completion.isHypeParticipation() || completion.isHypeCompletedBonus();
     }
 
     static UUID firstInEditionOwner(Completion completion) {

@@ -654,15 +654,17 @@ public class CompletionService {
 
     /**
      * Primeiro na edicao = primeiro registro aprovado do jogo na edicao (mesma ordem usada no
-     * recalculo). Membros do mesmo grupo coop compartilham o bonus.
+     * recalculo). Membros do mesmo grupo coop compartilham o bonus. Registros que sao so
+     * participacao no Hype nao contam: nao zeraram o jogo, entao nao podem ser "o primeiro".
      */
     private boolean isFirstInEdition(UUID editionId, Completion completion) {
+        if (!EditionScoreRecalculationService.contaParaPrimeiroNaEdicao(completion)) {
+            return false;
+        }
         return completionRepository
-                .findFirstByEditionIdAndGameIdAndStatusOrderByApprovedAtAscCreatedAtAscIdAsc(
-                        editionId,
-                        completion.getGame().getId(),
-                        CompletionStatus.APPROVED
-                )
+                .listApprovedCountingForFirstInEdition(editionId, completion.getGame().getId())
+                .stream()
+                .findFirst()
                 .map(first -> EditionScoreRecalculationService.firstInEditionOwner(first)
                         .equals(EditionScoreRecalculationService.firstInEditionOwner(completion)))
                 .orElse(true);
