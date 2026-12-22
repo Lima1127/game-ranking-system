@@ -50,7 +50,6 @@ app:
   discord:
     admin-webhook-url: ""
     public-webhook-url: ""
-    staff-role-id: ""
     # Botao "Conectar Discord": aplicativo do Discord Developer Portal (ver docs/discord.md).
     # Segredo: o client-secret nao vai para o Git. Vazio = botao desligado.
     client-id: ""

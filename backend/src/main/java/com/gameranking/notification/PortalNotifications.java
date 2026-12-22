@@ -107,7 +107,7 @@ public class PortalNotifications {
                 .descricao(String.join("\n", linhas))
                 .cor(Cores.AZUL)
                 .link(link("/requests"))
-                .chamarEquipe(true)
+                .chamarFundadores(true)
                 .build());
     }
 
@@ -129,15 +129,15 @@ public class PortalNotifications {
             case "UPDATE_REQUEST_CREATED" -> DiscordMessage.builder()
                     .titulo("🔁 Pedido de atualização para aprovar")
                     .descricao("**" + autor + "** pediu para atualizar o registro" + sobreJogo + ".")
-                    .cor(Cores.AZUL).link(link("/requests")).chamarEquipe(true);
+                    .cor(Cores.AZUL).link(link("/requests")).chamarFundadores(true);
             case "OBLIGATION_REVIEW_SUBMITTED" -> DiscordMessage.builder()
                     .titulo("🎯 Obrigação para revisar")
                     .descricao("**" + autor + "** enviou uma obrigação para revisão.\n" + detalhes)
-                    .cor(Cores.AZUL).link(link("/obligations")).chamarEquipe(true);
+                    .cor(Cores.AZUL).link(link("/obligations")).chamarFundadores(true);
             case "PASSWORD_RESET_REQUESTED" -> DiscordMessage.builder()
                     .titulo("🔑 Pedido de código de senha")
                     .descricao("**" + autor + "** pediu um código para redefinir a senha.")
-                    .cor(Cores.AMBAR).link(link("/admin/users")).chamarEquipe(true);
+                    .cor(Cores.AMBAR).link(link("/admin/users")).chamarFundadores(true);
             case "COMPLETION_DELETED" -> sensivel("🗑️ Registro aprovado excluído",
                     "**" + autor + "** excluiu o registro de **" + envolvido + "**" + sobreJogo + ".", detalhes);
             case "REQUEST_HISTORY_DELETED" -> sensivel("🗑️ Histórico de pedido excluído",
@@ -158,7 +158,8 @@ public class PortalNotifications {
                 .titulo(titulo)
                 .descricao(texto + (detalhes == null || detalhes.isBlank() ? "" : "\n> " + detalhes))
                 .cor(Cores.VERMELHO)
-                .link(link("/admin/logs"));
+                .link(link("/admin/logs"))
+                .chamarFundadores(true);
     }
 
     /** Lembrete diario: pedidos parados ha mais de 24h. */
@@ -181,7 +182,7 @@ public class PortalNotifications {
                 .descricao(String.join("\n", linhas))
                 .cor(Cores.AMBAR)
                 .link(link("/requests"))
-                .chamarEquipe(true)
+                .chamarFundadores(true)
                 .build());
     }
 
