@@ -10,23 +10,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DiscordWebhookClientTest {
 
     @Test
-    void semCargoNaoMarcaNinguem() {
-        DiscordMessage mensagem = DiscordMessage.builder().titulo("Oi @everyone").descricao("texto").chamarEquipe(true).build();
+    void semPessoasNaoMarcaNinguem() {
+        DiscordMessage mensagem = DiscordMessage.builder().titulo("Oi @everyone").descricao("texto").chamarFundadores(true).build();
 
-        Map<String, Object> corpo = DiscordWebhookClient.montarCorpo(mensagem, "");
+        Map<String, Object> corpo = DiscordWebhookClient.montarCorpo(mensagem);
 
         assertThat(corpo).doesNotContainKey("content");
         assertThat(corpo.get("allowed_mentions")).isEqualTo(Map.of("parse", List.of()));
-    }
-
-    @Test
-    void chamarEquipeMarcaSoOCargoConfigurado() {
-        DiscordMessage mensagem = DiscordMessage.builder().titulo("Pedido").chamarEquipe(true).build();
-
-        Map<String, Object> corpo = DiscordWebhookClient.montarCorpo(mensagem, " 123 ");
-
-        assertThat(corpo.get("content")).isEqualTo("<@&123>");
-        assertThat(corpo.get("allowed_mentions")).isEqualTo(Map.of("parse", List.of(), "roles", List.of("123")));
     }
 
     @Test
@@ -34,21 +24,10 @@ class DiscordWebhookClientTest {
         DiscordMessage mensagem = DiscordMessage.builder().titulo("Zerou")
                 .marcar("123456789012345678").marcar("123456789012345678").marcar("@everyone").build();
 
-        Map<String, Object> corpo = DiscordWebhookClient.montarCorpo(mensagem, null);
+        Map<String, Object> corpo = DiscordWebhookClient.montarCorpo(mensagem);
 
         assertThat(corpo.get("content")).isEqualTo("<@123456789012345678>");
         assertThat(corpo.get("allowed_mentions")).isEqualTo(Map.of("parse", List.of(), "users", List.of("123456789012345678")));
-    }
-
-    @Test
-    void cargoEPessoasJuntos() {
-        DiscordMessage mensagem = DiscordMessage.builder().titulo("Pedido").chamarEquipe(true).marcar("123456789012345678").build();
-
-        Map<String, Object> corpo = DiscordWebhookClient.montarCorpo(mensagem, "999");
-
-        assertThat(corpo.get("content")).isEqualTo("<@&999> <@123456789012345678>");
-        assertThat(corpo.get("allowed_mentions"))
-                .isEqualTo(Map.of("parse", List.of(), "roles", List.of("999"), "users", List.of("123456789012345678")));
     }
 
     @Test
@@ -60,7 +39,7 @@ class DiscordWebhookClientTest {
                 .campo(new DiscordMessage.Campo("nome", "z".repeat(2000), false))
                 .build();
 
-        Map<String, Object> embed = ((List<Map<String, Object>>) DiscordWebhookClient.montarCorpo(mensagem, null).get("embeds")).get(0);
+        Map<String, Object> embed = ((List<Map<String, Object>>) DiscordWebhookClient.montarCorpo(mensagem).get("embeds")).get(0);
 
         assertThat((String) embed.get("title")).hasSize(DiscordWebhookClient.MAX_TITULO).endsWith("…");
         assertThat((String) embed.get("description")).hasSize(DiscordWebhookClient.MAX_DESCRICAO);

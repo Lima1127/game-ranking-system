@@ -3,7 +3,7 @@
 Este documento descreve **como o sistema funciona hoje** (conforme o código) e as decisões
 tomadas pelo grupo. Se o código e este documento divergirem, trate como bug e corrija um dos dois.
 
-> Última revisão: 28/09/2026.
+> Última revisão: 21/12/2026.
 
 ---
 
@@ -155,7 +155,10 @@ tomadas pelo grupo. Se o código e este documento divergirem, trate como bug e c
 - Não vale para si mesmo, nem para jogo que o alvo já zerou, nem repetida enquanto houver uma ativa.
 - Fluxo: `PENDENTE → ACEITA → revisão (parcial ou conclusão) → PARCIAL / CONCLUÍDA`.
   A conclusão é aprovada pela tela de Solicitações (junto com o registro do jogo).
-- Quem criou pode cancelar enquanto estiver ativa: sem penalidade e a obrigação é devolvida.
+- Quem criou pode cancelar enquanto ela estiver **pendente ou aceita**: sem penalidade e a obrigação
+  é devolvida. Depois que o alvo manda a entrega para **revisão** (parcial ou conclusão), ou já
+  enviou o registro do jogo e ele aguarda aprovação, quem criou **não pode mais cancelar**: isso
+  tiraria do alvo o +3 da conclusão.
 - Se o admin **excluir** o registro que concluiu uma obrigação, ela **volta para ACEITA**
   (o +3 é removido) para o jogador concluir de novo.
 
@@ -220,7 +223,8 @@ Não há limite de pontos nem multiplicadores. O total pode ficar negativo.
 
 - **Primeiro no Reviradão:** vai para o **primeiro registro aprovado** daquele jogo na edição
   (ordem de aprovação). **Todos os membros do grupo coop** que fechou primeiro recebem o bônus,
-  mesmo que outro registro seja aprovado entre eles.
+  mesmo que outro registro seja aprovado entre eles. Registros que são **só participação no Hype**
+  não zeraram o jogo: não ganham o bônus e **não tiram** o bônus de quem zerar depois.
 - **Lista rotativa:** vale se o jogo estiver na lista ativa no momento da aprovação; a entrada é
   consumida. **Todos os membros do mesmo grupo coop** recebem o bônus.
 - **Café com leite:** +3 se, **no dia em que o jogo foi zerado**, o jogador estava 20 pontos ou
@@ -298,6 +302,8 @@ Zerou pela primeira vez, foi o primeiro da edição, 30h, sem platina:
 | 21/11/2026 | O mesmo jogo pode ser registrado de novo **em outra edição**. |
 | 21/11/2026 | Rankings de edições encerradas ficam visíveis (só consulta) no seletor do Ranking. |
 | 14/12/2026 | A edição pode ser **encerrada antes do fim previsto**: termina no dia da virada. |
+| 21/12/2026 | "Primeiro no Reviradão" **ignora registros que são só participação no Hype**. |
+| 21/12/2026 | Quem criou a obrigação **não pode cancelar depois que a entrega vai para revisão** (ou com o registro do jogo aguardando aprovação). |
 | 13/12/2026 | Lista rotativa troca **sozinha a cada trimestre** (jan, abr, jul, out). |
 | 13/12/2026 | **Retrospectiva** pública, publicada pela equipe depois da cerimônia (foto congelada). |
 | 13/12/2026 | Ano de lançamento de jogos fora da Steam sugerido pela **Wikidata**, com confirmação da equipe. |
@@ -309,8 +315,10 @@ Precisam de decisão do grupo antes de mudar o código:
 
 1. **Desempate** no ranking.
 2. "Primeiro no Reviradão": deve ser o primeiro **aprovado** (atual) ou o primeiro a **zerar** (data)?
-3. Café com leite: avaliar na **aprovação** (atual) ou quando o jogador **começa** o jogo, como diz o texto do site?
-4. Pode registrar o mesmo jogo em **edições diferentes**? Hoje não pode.
+3. ~~Café com leite: avaliar na aprovação ou quando o jogador começa o jogo?~~ **Resolvido:** vale o placar
+   do **dia em que o jogo foi zerado** (ver *Café com leite* acima e `CafeComLeite.java`).
+4. ~~Pode registrar o mesmo jogo em edições diferentes?~~ **Decidido em 21/11/2026:** pode. O limite é
+   um registro por jogador e jogo **em cada edição**.
 5. ~~"Em dia": zerou no ano de lançamento ou é lançado no ano da edição?~~ **Decidido em 17/10/2026:**
    jogo **lançado no ano da edição** (como a conclusão sempre fica dentro da edição, dá no mesmo). Ver a regra `IN_RELEASE_YEAR` acima.
 6. **Hype**: qual jogo é o Hype e quem define?

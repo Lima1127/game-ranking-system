@@ -68,10 +68,10 @@ class PortalNotificationsTest {
                 .hasValueSatisfying(m -> {
                     assertThat(m.titulo()).isEqualTo("🛡️ Cargo alterado");
                     assertThat(m.descricao()).contains("**Ana** alterou o cargo de **Bia**", "USER para ADMIN");
-                    assertThat(m.chamarEquipe()).isFalse();
+                    assertThat(m.chamarFundadores()).isTrue();
                 });
         assertThat(notifications.mensagemParaAdministracao("PASSWORD_RESET_REQUESTED", "Caio", "Caio", null, null))
-                .hasValueSatisfying(m -> assertThat(m.chamarEquipe()).isTrue());
+                .hasValueSatisfying(m -> assertThat(m.chamarFundadores()).isTrue());
         // Coisas do dia a dia nao viram aviso.
         assertThat(notifications.mensagemParaAdministracao("USER_PASSWORD_CHANGED", "Ana", "Ana", null, null)).isEmpty();
         assertThat(notifications.mensagemParaAdministracao("REQUEST_APPROVED", "Ana", "Bia", "Jogo", null)).isEmpty();
@@ -85,12 +85,12 @@ class PortalNotificationsTest {
     }
 
     @Test
-    void pedidoNovoChamaAEquipeComLinkParaSolicitacoes() {
+    void pedidoNovoChamaOsFundadoresComLinkParaSolicitacoes() {
         notifications.pedidoDeRegistroCriado("Ana", "Hades", List.of("Bia"), List.of(), false);
 
         ArgumentCaptor<DiscordMessage> captor = ArgumentCaptor.forClass(DiscordMessage.class);
         verify(notifier).enviar(eq(DiscordNotifier.Canal.ADMIN), captor.capture());
-        assertThat(captor.getValue().chamarEquipe()).isTrue();
+        assertThat(captor.getValue().chamarFundadores()).isTrue();
         assertThat(captor.getValue().link()).isEqualTo("https://reviradao.onrender.com/requests");
         assertThat(captor.getValue().descricao()).contains("**Ana** enviou **Hades**", "Coop com Bia");
     }

@@ -8,16 +8,17 @@ import java.util.List;
 /**
  * Uma mensagem para o Discord (vira um "embed": o cartao colorido com titulo e texto).
  *
- * @param titulo       linha em destaque
- * @param descricao    texto principal (aceita **negrito** e quebras de linha)
- * @param cor          cor da faixa lateral (ver {@link Cores})
- * @param link         ao clicar no titulo, abre este endereco (opcional)
- * @param miniatura    imagem pequena no canto (opcional, ex.: capa do jogo na Steam)
- * @param campos       pares nome/valor exibidos abaixo do texto (opcional)
- * @param chamarEquipe marca o cargo da equipe no Discord (so no canal da administracao, se configurado)
- * @param marcados     IDs do Discord das pessoas a marcar (@nome). So entram quem vinculou e deixou as marcacoes ligadas.
+ * @param titulo           linha em destaque
+ * @param descricao        texto principal (aceita **negrito** e quebras de linha)
+ * @param cor              cor da faixa lateral (ver {@link Cores})
+ * @param link             ao clicar no titulo, abre este endereco (opcional)
+ * @param miniatura        imagem pequena no canto (opcional, ex.: capa do jogo na Steam)
+ * @param campos           pares nome/valor exibidos abaixo do texto (opcional)
+ * @param chamarFundadores marca os Fundadores do Reviradao (so no canal da administracao). So entram os que
+ *                         vincularam o Discord e deixaram as marcacoes ligadas (ver DiscordNotifier).
+ * @param marcados         IDs do Discord das pessoas a marcar (@nome). So entram quem vinculou e deixou as marcacoes ligadas.
  */
-@Builder
+@Builder(toBuilder = true)
 public record DiscordMessage(
         String titulo,
         String descricao,
@@ -25,7 +26,7 @@ public record DiscordMessage(
         String link,
         String miniatura,
         @Singular("campo") List<Campo> campos,
-        boolean chamarEquipe,
+        boolean chamarFundadores,
         @Singular("marcar") List<String> marcados
 ) {
 

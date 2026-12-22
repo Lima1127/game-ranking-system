@@ -114,7 +114,6 @@ Se o Neon já tiver tabelas, nada é enviado e o script mostra o que existe lá:
    | `APP_PUBLIC_URL` | o endereço do site no Render, sem barra no final (ex.: `https://reviradao.onrender.com`). Sem ele, o botão "Conectar Steam" não funciona |
    | `DISCORD_ADMIN_WEBHOOK_URL` | (opcional) webhook do canal da **administração** no Discord. Ver [discord.md](discord.md) |
    | `DISCORD_PUBLIC_WEBHOOK_URL` | (opcional) webhook do canal **público** da galera. Ver [discord.md](discord.md) |
-   | `DISCORD_STAFF_ROLE_ID` | (opcional) ID do cargo da equipe no Discord, marcado nos pedidos para aprovar |
    | `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | (opcional) aplicativo do Discord para o botão "Conectar Discord" (marcar os jogadores). Ver [discord.md](discord.md) |
 
    ```powershell

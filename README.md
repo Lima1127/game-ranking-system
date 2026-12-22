@@ -3,7 +3,7 @@
 Site da competição **Reviradão**: um grupo de amigos registra os jogos que zerou durante a
 edição do ano, um admin confere cada registro e o sistema calcula os pontos e o ranking.
 
-> **Status:** em desenvolvimento. Última revisão desta documentação: 28/09/2026.
+> **Status:** em desenvolvimento. Última revisão desta documentação: 21/12/2026.
 
 ## Sumário
 
@@ -24,14 +24,16 @@ edição do ano, um admin confere cada registro e o sistema calcula os pontos e 
 
 ## O que o sistema faz
 
-- **Cadastro e login** de jogadores; papéis `USER` e `ADMIN`. O cadastro pode exigir um
+- **Cadastro e login** de jogadores; cargos **Jogador** (`USER`), **Admin**, **Co-fundador** e
+  **Fundador** (ver [docs/concept.md](docs/concept.md#usuários)). O cadastro pode exigir um
   **código de convite** (ligado na versão publicada na nuvem).
 - **Registro de conclusões**: o jogador envia o jogo zerado com uma imagem de comprovante.
   O pedido fica **pendente** até um admin **aprovar** (e só então gera pontos) ou ser cancelado.
 - **Coop** (2 a 4 jogadores), **Hype**, **Lista Rotativa** e **Obrigações** entre jogadores.
 - **Pedidos de atualização** de registros já aprovados (o admin vê a prévia dos pontos).
 - **Ranking** da edição com pódio, emojis das regras que pontuaram e lista de jogos por jogador.
-- **Painel admin**: excluir registros, recalcular a edição e ver o log de auditoria.
+- **Painel admin**: excluir registros, recalcular a edição, definir o ano de lançamento de jogos
+  (tela Solicitações), fazer a **virada de edição** (Fundador) e ver o log de auditoria.
 
 As regras completas de pontuação estão em [docs/concept.md](docs/concept.md).
 
@@ -47,7 +49,7 @@ Frontend — React + Vite (pasta reviradao/)
 Backend — Spring Boot (pasta backend/), porta 8080
     │  Controllers → Services → ScoringEngine → Repositories (JPA)
     ├──────────────► PostgreSQL (banco game_ranking ou game_ranking_teste)
-    │                 estrutura criada/atualizada pelo Flyway (migrations V1…V18)
+    │                 estrutura criada/atualizada pelo Flyway (migrations V1…V33)
     └──────────────► Disco: backend/storage/{platinum,avatars}  (imagens enviadas)
 
 Serviços externos (todos opcionais): loja pública da Steam (sugestões de jogos e ano de lançamento,
@@ -93,7 +95,7 @@ game-ranking-system/
 │       ├── main/resources/
 │       │   ├── application.yml.example        # modelo de configuração
 │       │   ├── application-teste.yml.example  # modelo do perfil de teste
-│       │   └── db/migration/                  # migrations Flyway V1…V18
+│       │   └── db/migration/                  # migrations Flyway V1…V33
 │       └── test/java/                         # testes automatizados
 ├── reviradao/                # frontend
 │   ├── src/pages/            # telas
@@ -250,13 +252,15 @@ Rotas marcadas como **admin** verificam no banco se o usuário é da equipe (Adm
 
 ```powershell
 cd backend
-mvn.cmd test                              # todos (22 testes)
+mvn.cmd test                              # todos os testes
 mvn.cmd test "-Dtest=TokenServiceTest"    # uma classe
 ```
 
 Cobertura atual: token (assinatura, adulteração, expiração, segredo fraco), filtro de
 autenticação, validação de imagens, regra de data da edição, "primeiro na edição" com coop
-no recálculo, armazenamento de imagens (disco e banco) e código de convite. O frontend ainda não tem testes automatizados; valide com `npm.cmd run build`.
+e com participação no Hype no recálculo, Café com leite, cancelamento de obrigação por quem
+enviou, armazenamento de imagens (disco e banco) e código de convite. O frontend ainda não tem
+testes automatizados; valide com `npm.cmd run build`.
 
 ## Segurança
 
@@ -271,12 +275,8 @@ no recálculo, armazenamento de imagens (disco e banco) e código de convite. O 
 
 ## Limitações conhecidas
 
-Levantadas na auditoria de 28/09/2026 e ainda **não corrigidas**:
+Ainda **não corrigidas** (revisado em 21/12/2026):
 
-- Sem tela para criar edições (só existe a "Reviradao 2026", criada pela migration V1).
-- Sem tela para o admin definir o ano de lançamento (só via `PATCH /games/{id}/release-year`).
-  Jogos escolhidos pela sugestão da Steam já recebem o ano automaticamente.
-- Quem cria uma obrigação pode cancelá-la mesmo durante a revisão da conclusão (anula o +3 do outro jogador).
 - A prévia de pontos não considera obrigações ainda não aceitas.
 - Não há desempate no ranking nem limite de tentativas de login.
 - Regras ainda não definidas pelo grupo: ver [docs/concept.md](docs/concept.md#regras-ainda-não-definidas).
@@ -297,6 +297,6 @@ Levantadas na auditoria de 28/09/2026 e ainda **não corrigidas**:
 1. Crie uma branch a partir da `main`: `git checkout -b fix/descricao-curta`.
 2. Faça commits no padrão já usado: `feat: ...`, `fix: ...`, `docs: ...`, `style: ...`.
 3. Rode `mvn.cmd test` (backend) e `npm.cmd run build` (frontend) antes de abrir o PR.
-4. **Nunca edite uma migration já aplicada**; crie uma nova (`V18__...sql`).
+4. **Nunca edite uma migration já aplicada**; crie uma nova com o próximo número (hoje, `V34__...sql`).
 5. Mudou uma regra de pontuação? Atualize o `ScoringEngine`, a tabela de regras em
    `reviradao/src/pages/RankingPage.jsx` e o [docs/concept.md](docs/concept.md).

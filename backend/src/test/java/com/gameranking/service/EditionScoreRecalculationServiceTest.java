@@ -60,6 +60,35 @@ class EditionScoreRecalculationServiceTest {
         assertThat(second.isFirstInEdition()).isFalse();
     }
 
+    @Test
+    void soParticipacaoNoHypeNaoTiraOPrimeiroDeQuemZerou() {
+        Completion soHype = completion(null);   // aprovada antes, mas so participou do Hype
+        soHype.setHypeParticipation(true);
+        Completion zerou = completion(null);
+        when(completionRepository.listApprovedEntitiesByEditionId(edition.getId()))
+                .thenReturn(List.of(soHype, zerou));
+
+        service.recalculateEdition(edition);
+
+        assertThat(soHype.isFirstInEdition()).isFalse();
+        assertThat(zerou.isFirstInEdition()).isTrue();
+    }
+
+    @Test
+    void hypeConcluidoContaComoZerado() {
+        Completion hypeConcluido = completion(null);
+        hypeConcluido.setHypeParticipation(true);
+        hypeConcluido.setHypeCompletedBonus(true);
+        Completion depois = completion(null);
+        when(completionRepository.listApprovedEntitiesByEditionId(edition.getId()))
+                .thenReturn(List.of(hypeConcluido, depois));
+
+        service.recalculateEdition(edition);
+
+        assertThat(hypeConcluido.isFirstInEdition()).isTrue();
+        assertThat(depois.isFirstInEdition()).isFalse();
+    }
+
     // ---------- Cafe com leite pelo placar do dia em que o jogo foi zerado ----------
 
     private final User lider = User.builder().id(UUID.randomUUID()).build();

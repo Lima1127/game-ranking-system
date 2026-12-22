@@ -91,7 +91,7 @@ function Rotulo({ children }) {
 
 const REGRAS = [
   { pontos: '−3', cor: 'text-red-600 dark:text-red-400', texto: 'Recusar, ou aceitar e desistir depois. O slot de quem enviou continua gasto.' },
-  { pontos: '0', cor: 'text-slate-500 dark:text-slate-400', texto: 'Quem enviou cancela: o slot volta para ele, sem penalidade.' },
+  { pontos: '0', cor: 'text-slate-500 dark:text-slate-400', texto: 'Quem enviou cancela antes da entrega ir para revisão: o slot volta para ele, sem penalidade.' },
   { pontos: '−1', cor: 'text-orange-600 dark:text-orange-400', texto: 'Chegou a 25% do jogo e a revisão foi aprovada aqui.' },
   { pontos: '+3', cor: 'text-green-600 dark:text-green-400', texto: 'Jogo finalizado: aprovado em Solicitações, junto com os pontos da conclusão.' },
 ];
@@ -432,7 +432,7 @@ export default function ObligationsPage() {
           </button>
         </>
       );
-    } else if (papel === 'enviada' && !finalizada) {
+    } else if (papel === 'enviada' && ['PENDING', 'ACCEPTED'].includes(item.status)) {
       acoes = (
         <button
           type="button"
@@ -442,6 +442,10 @@ export default function ObligationsPage() {
         >
           <Undo2 className="h-4 w-4" aria-hidden="true" /> Cancelar e recuperar slot
         </button>
+      );
+    } else if (papel === 'enviada' && EM_REVISAO.includes(item.status)) {
+      acoes = (
+        <span className="text-sm text-slate-500 dark:text-slate-400">Em revisão: não dá mais para cancelar.</span>
       );
     } else if (papel === 'revisao') {
       acoes = (
