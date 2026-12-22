@@ -28,13 +28,23 @@ public interface CompletionRepository extends JpaRepository<Completion, UUID> {
     @Query("select distinct c.user.id from Completion c where c.game.id = :gameId and c.edition.id = :editionId and c.status <> :status")
     List<UUID> listUserIdsByGameIdAndEditionIdAndStatusNot(UUID gameId, UUID editionId, CompletionStatus status);
     boolean existsByUserIdAndGameIdAndStatus(UUID userId, UUID gameId, CompletionStatus status);
+    boolean existsByUserIdAndGameIdAndEditionIdAndStatus(UUID userId, UUID gameId, UUID editionId, CompletionStatus status);
     Optional<Completion> findByIdAndEditionId(UUID completionId, UUID editionId);
 
-    Optional<Completion> findFirstByEditionIdAndGameIdAndStatusOrderByApprovedAtAscCreatedAtAscIdAsc(
-            UUID editionId,
-            UUID gameId,
-            CompletionStatus status
-    );
+    /**
+     * Registros aprovados do jogo na edicao que disputam o "Primeiro no Reviradao", na ordem de
+     * aprovacao. Deixa de fora quem so participou do Hype (nao zerou o jogo).
+     */
+    @Query("""
+            select c
+            from Completion c
+            where c.edition.id = :editionId
+              and c.game.id = :gameId
+              and c.status = com.gameranking.domain.enums.CompletionStatus.APPROVED
+              and (c.hypeParticipation = false or c.hypeCompletedBonus = true)
+            order by c.approvedAt asc, c.createdAt asc, c.id asc
+            """)
+    List<Completion> listApprovedCountingForFirstInEdition(UUID editionId, UUID gameId);
 
     boolean existsByCoopGroupIdAndStatusAndRotativeListTrue(UUID coopGroupId, CompletionStatus status);
 

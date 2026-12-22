@@ -32,7 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -639,7 +638,8 @@ public class CompletionService {
             preview.add("ROTATIVE_LIST_BONUS");
         }
         if (!hypeParticipationOnly && hasUnderdogPreview(edition.getId(), completion.getUser().getId(), completion.getCompletedAt())) {
-            preview.addAll(Arrays.asList("UNDERDOG_BONUS", "UNDERDOG_BONUS", "UNDERDOG_BONUS"));
+            // Um unico evento de +3, igual ao que o ScoringEngine grava na aprovacao.
+            preview.add("UNDERDOG_BONUS");
         }
         if (isPendingObligationCompletion(completion)) {
             preview.add("OBLIGATION_COMPLETED");
@@ -654,15 +654,17 @@ public class CompletionService {
 
     /**
      * Primeiro na edicao = primeiro registro aprovado do jogo na edicao (mesma ordem usada no
-     * recalculo). Membros do mesmo grupo coop compartilham o bonus.
+     * recalculo). Membros do mesmo grupo coop compartilham o bonus. Registros que sao so
+     * participacao no Hype nao contam: nao zeraram o jogo, entao nao podem ser "o primeiro".
      */
     private boolean isFirstInEdition(UUID editionId, Completion completion) {
+        if (!EditionScoreRecalculationService.contaParaPrimeiroNaEdicao(completion)) {
+            return false;
+        }
         return completionRepository
-                .findFirstByEditionIdAndGameIdAndStatusOrderByApprovedAtAscCreatedAtAscIdAsc(
-                        editionId,
-                        completion.getGame().getId(),
-                        CompletionStatus.APPROVED
-                )
+                .listApprovedCountingForFirstInEdition(editionId, completion.getGame().getId())
+                .stream()
+                .findFirst()
                 .map(first -> EditionScoreRecalculationService.firstInEditionOwner(first)
                         .equals(EditionScoreRecalculationService.firstInEditionOwner(completion)))
                 .orElse(true);
