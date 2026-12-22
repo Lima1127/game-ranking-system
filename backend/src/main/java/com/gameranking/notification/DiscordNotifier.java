@@ -1,5 +1,8 @@
 package com.gameranking.notification;
 
+import com.gameranking.domain.enums.UserRole;
+import com.gameranking.domain.model.User;
+import com.gameranking.repository.UserRepository;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,6 +14,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -23,6 +27,8 @@ import java.util.function.Supplier;
  *       nenhuma mensagem sai).</li>
  *   <li>Envia em segundo plano, uma por vez e na ordem: quem clicou no botao nao espera o Discord.</li>
  *   <li>Canal sem webhook configurado = desligado (nada e feito).</li>
+ *   <li>No canal da administracao, os avisos com {@code chamarFundadores} marcam so os Fundadores do
+ *       Reviradao que vincularam o Discord e deixaram as marcacoes ligadas.</li>
  * </ul>
  */
 @Slf4j
@@ -35,7 +41,7 @@ public class DiscordNotifier {
     private final TransactionTemplate leitura;
     private final String webhookAdmin;
     private final String webhookPublico;
-    private final String cargoEquipeId;
+    private final UserRepository userRepository;
     // Uma fila so: as mensagens chegam na ordem em que as acoes aconteceram.
     private final ExecutorService fila = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "discord-notificacoes");
@@ -48,7 +54,7 @@ public class DiscordNotifier {
             PlatformTransactionManager transactionManager,
             @Value("${app.discord.admin-webhook-url:}") String webhookAdmin,
             @Value("${app.discord.public-webhook-url:}") String webhookPublico,
-            @Value("${app.discord.staff-role-id:}") String cargoEquipeId
+            UserRepository userRepository
     ) {
         this.client = client;
         this.leitura = new TransactionTemplate(transactionManager);
@@ -56,7 +62,7 @@ public class DiscordNotifier {
         this.leitura.setReadOnly(true);
         this.webhookAdmin = webhookAdmin;
         this.webhookPublico = webhookPublico;
-        this.cargoEquipeId = cargoEquipeId;
+        this.userRepository = userRepository;
     }
 
     public boolean ativo(Canal canal) {
@@ -84,9 +90,12 @@ public class DiscordNotifier {
         }
         Runnable tarefa = () -> fila.execute(() -> {
             try {
-                List<DiscordMessage> mensagens = leitura.execute(status -> montar.get());
+                List<DiscordMessage> mensagens = leitura.execute(status -> {
+                    List<DiscordMessage> montadas = montar.get();
+                    return canal == Canal.ADMIN ? marcarFundadores(montadas, this::idsDosFundadores) : montadas;
+                });
                 if (mensagens != null) {
-                    mensagens.forEach(m -> client.enviar(url(canal), m, canal == Canal.ADMIN ? cargoEquipeId : null));
+                    mensagens.forEach(m -> client.enviar(url(canal), m));
                 }
             } catch (RuntimeException ex) {
                 log.warn("Notificacao do Discord ({}) nao enviada: {}", canal, ex.getMessage());
@@ -103,6 +112,28 @@ public class DiscordNotifier {
         } else {
             tarefa.run();
         }
+    }
+
+    /**
+     * Acrescenta os Fundadores aos marcados das mensagens que pedem ({@code chamarFundadores}). Os IDs
+     * so sao buscados se alguma mensagem precisar.
+     */
+    static List<DiscordMessage> marcarFundadores(List<DiscordMessage> mensagens, Supplier<List<String>> fundadores) {
+        if (mensagens == null || mensagens.stream().noneMatch(DiscordMessage::chamarFundadores)) {
+            return mensagens;
+        }
+        List<String> ids = fundadores.get();
+        return mensagens.stream()
+                .map(m -> m.chamarFundadores() ? m.toBuilder().marcados(ids).build() : m)
+                .toList();
+    }
+
+    /** IDs do Discord dos Fundadores ativos que vincularam a conta e deixaram as marcacoes ligadas. */
+    private List<String> idsDosFundadores() {
+        return userRepository.findAllByRoleAndActiveTrue(UserRole.FUNDADOR).stream()
+                .map(User::discordMentionId)
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     private String url(Canal canal) {

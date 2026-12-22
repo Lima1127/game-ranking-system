@@ -9,7 +9,7 @@ Cada canal é independente: sem o webhook configurado, aquele canal fica desliga
 
 ### Canal da administração (`DISCORD_ADMIN_WEBHOOK_URL`)
 
-| Aviso | Quando | Marca a equipe? |
+| Aviso | Quando | Marca os Fundadores? |
 |---|---|---|
 | 📥 Novo pedido para aprovar | jogador envia um registro (inclui coop e Hype) | sim |
 | 🔁 Pedido de atualização para aprovar | jogador pede para alterar um registro aprovado | sim |
@@ -17,10 +17,14 @@ Cada canal é independente: sem o webhook configurado, aquele canal fica desliga
 | 🔑 Pedido de código de senha | alguém usa "Esqueci minha senha" | sim |
 | ↩️ Pedido retirado | o jogador cancela o próprio pedido (registro ou atualização) ainda pendente | não |
 | ⏰ Tem gente esperando a equipe | todo dia às **12h** (Brasília), se houver pedido parado há mais de 24h | sim |
-| 🗑️ Registro / histórico excluído | admin exclui um registro | não |
-| 🛡️ Cargo alterado | mudança de cargo de alguém | não |
-| 🧮 Pontos recalculados | recálculo da edição | não |
-| 🗓️ Virada de edição | Fundador faz a virada | não |
+| 🗑️ Registro / histórico excluído | admin exclui um registro | sim |
+| 🛡️ Cargo alterado | mudança de cargo de alguém | sim |
+| 🧮 Pontos recalculados | recálculo da edição | sim |
+| 🗓️ Virada de edição | Fundador faz a virada | sim |
+
+No canal da administração, **só os Fundadores** (cargo Fundador no site) são marcados. Para isso, cada
+Fundador precisa ter clicado em **Conectar Discord** no Menu e deixado as **marcações ligadas**. Admins e
+Co-fundadores continuam vendo os avisos no canal, mas não são marcados.
 
 ### Canal público (`DISCORD_PUBLIC_WEBHOOK_URL`)
 
@@ -58,13 +62,14 @@ Precisa ter permissão de **Gerenciar webhooks** no servidor.
 > ⚠️ **A URL do webhook é um segredo.** Quem tiver ela consegue postar no canal. Não coloque no Git
 > nem mande em grupo. Se vazar: apague o webhook no Discord e crie outro.
 
-### 2. (Opcional) Marcar a equipe nos pedidos
+### 2. Marcar os Fundadores nos avisos da administração
 
-1. No Discord: **Configurações de usuário → Avançado → Modo desenvolvedor** (ligar).
-2. **Configurações do servidor → Cargos →** clique com o botão direito no cargo da equipe **→ Copiar ID do cargo**.
-3. Esse número vai em `DISCORD_STAFF_ROLE_ID`.
+Não precisa configurar nada no Render: o site marca quem tem o cargo **Fundador**. Cada Fundador só
+precisa conectar o Discord (passo 3) e deixar as marcações ligadas.
 
-O bot só consegue marcar esse cargo. Ele nunca marca `@everyone` nem outras pessoas.
+O bot nunca marca `@everyone`, cargos do Discord nem pessoas fora dessa lista.
+
+> A variável `DISCORD_STAFF_ROLE_ID` (cargo da equipe) não é mais usada e pode ser apagada do Render.
 
 ### 3. (Opcional) Botão "Conectar Discord" para marcar os jogadores
 
@@ -92,7 +97,6 @@ No Render: **serviço → Environment → Add Environment Variable**:
 |---|---|
 | `DISCORD_ADMIN_WEBHOOK_URL` | URL do webhook do canal da equipe |
 | `DISCORD_PUBLIC_WEBHOOK_URL` | URL do webhook do canal público |
-| `DISCORD_STAFF_ROLE_ID` | (opcional) ID do cargo da equipe |
 | `DISCORD_CLIENT_ID` | (opcional) Client ID do aplicativo, para o botão "Conectar Discord" |
 | `DISCORD_CLIENT_SECRET` | (opcional) Client Secret do aplicativo |
 

@@ -43,11 +43,11 @@ public class DiscordWebhookClient {
         this.restClient = RestClient.builder().requestFactory(requestFactory).build();
     }
 
-    public void enviar(String webhookUrl, DiscordMessage mensagem, String cargoEquipeId) {
+    public void enviar(String webhookUrl, DiscordMessage mensagem) {
         byte[] corpo;
         try {
             // Corpo pronto com tamanho conhecido: alguns servidores recusam envio "em pedacos" (chunked).
-            corpo = json.writeValueAsBytes(montarCorpo(mensagem, cargoEquipeId));
+            corpo = json.writeValueAsBytes(montarCorpo(mensagem));
         } catch (JsonProcessingException ex) {
             log.warn("Mensagem \"{}\" nao pode ser montada para o Discord: {}", mensagem.titulo(), ex.getMessage());
             return;
@@ -80,7 +80,7 @@ public class DiscordWebhookClient {
                 .toBodilessEntity();
     }
 
-    static Map<String, Object> montarCorpo(DiscordMessage mensagem, String cargoEquipeId) {
+    static Map<String, Object> montarCorpo(DiscordMessage mensagem) {
         Map<String, Object> embed = new LinkedHashMap<>();
         embed.put("title", cortar(mensagem.titulo(), MAX_TITULO));
         if (mensagem.descricao() != null) {
@@ -110,7 +110,6 @@ public class DiscordWebhookClient {
 
         Map<String, Object> corpo = new LinkedHashMap<>();
         corpo.put("username", "Reviradão");
-        boolean marcarCargo = mensagem.chamarEquipe() && cargoEquipeId != null && !cargoEquipeId.isBlank();
         // So marca IDs com formato de ID do Discord, sem repetir (limite do Discord: 100).
         List<String> pessoas = mensagem.marcados().stream()
                 .filter(id -> id != null && DiscordOAuthClient.DISCORD_ID.matcher(id).matches())
@@ -120,20 +119,14 @@ public class DiscordWebhookClient {
 
         // A marcacao so notifica quando esta no texto da mensagem (fora do cartao/embed).
         List<String> marcacoes = new ArrayList<>();
-        if (marcarCargo) {
-            marcacoes.add("<@&" + cargoEquipeId.trim() + ">");
-        }
         pessoas.forEach(id -> marcacoes.add("<@" + id + ">"));
         if (!marcacoes.isEmpty()) {
             corpo.put("content", String.join(" ", marcacoes));
         }
 
-        // Nunca deixa o texto marcar @everyone ou alguem sem querer: so o cargo e as pessoas pedidas.
+        // Nunca deixa o texto marcar @everyone, cargos ou alguem sem querer: so as pessoas pedidas.
         Map<String, Object> permitidas = new LinkedHashMap<>();
         permitidas.put("parse", List.of());
-        if (marcarCargo) {
-            permitidas.put("roles", List.of(cargoEquipeId.trim()));
-        }
         if (!pessoas.isEmpty()) {
             permitidas.put("users", pessoas);
         }

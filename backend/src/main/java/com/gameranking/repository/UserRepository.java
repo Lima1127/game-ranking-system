@@ -1,5 +1,6 @@
 package com.gameranking.repository;
 
+import com.gameranking.domain.enums.UserRole;
 import com.gameranking.domain.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -16,6 +17,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findBySteamId(String steamId);
 
     Optional<User> findByDiscordUserId(String discordUserId);
+
+    List<User> findAllByRoleAndActiveTrue(UserRole role);
 
     boolean existsByIdAndActiveTrue(UUID id);
     List<User> findAllByActiveTrueOrderByDisplayNameAsc();
