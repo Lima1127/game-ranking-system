@@ -28,6 +28,10 @@ public record CompletionSubmissionDetailsResponse(
         String status,
         UUID proofId,
         String proofContentType,
-        boolean editable
+        boolean editable,
+        // 2a imagem (opcional). So existe em pedido de registro novo; null em pedido de atualizacao.
+        UUID extraProofId,
+        // Registro em grupo (coop ou Hype com outros participantes): o jogo nao pode ser trocado.
+        boolean grouped
 ) {
 }

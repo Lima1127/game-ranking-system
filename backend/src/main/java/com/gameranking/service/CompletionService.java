@@ -272,6 +272,28 @@ public class CompletionService {
         }
 
         Game game = gameService.getById(request.gameId());
+        if (!game.getId().equals(completion.getGame().getId())) {
+            // Os outros do grupo continuariam no jogo antigo: o grupo ficaria dividido.
+            if (completion.getCoopGroupId() != null) {
+                throw new BusinessException("Nao e permitido trocar o jogo de um registro em grupo (coop ou Hype). Cancele e registre novamente.");
+            }
+            if (completionRepository.existsByUserIdAndGameIdAndEditionIdAndStatusNot(
+                    completion.getUser().getId(), game.getId(), edition.getId(), CompletionStatus.CANCELLED)) {
+                throw new BusinessException(completion.getUser().getDisplayName() + " ja tem um registro de "
+                        + game.getName() + " nesta edicao");
+            }
+        }
+
+        UUID segundaImagemAnterior = completion.getExtraProofId();
+        UUID segundaImagemNova = request.extraProofId();
+        boolean trocouSegundaImagem = !java.util.Objects.equals(segundaImagemAnterior, segundaImagemNova);
+        if (trocouSegundaImagem && segundaImagemNova != null) {
+            platinumProofService.ensureAvailableAsExtra(segundaImagemNova, request.platinumProofId());
+            if (completionRepository.existsByExtraProofId(segundaImagemNova)) {
+                throw new BusinessException("Essa imagem ja foi usada em outro registro");
+            }
+        }
+
         completion.setGame(game);
         completion.setCompletedAt(request.completedAt() == null ? LocalDate.now() : request.completedAt());
         completion.setHoursPlayed(request.hoursPlayed());
@@ -289,6 +311,15 @@ public class CompletionService {
             platinumProofService.attachToCompletion(request.platinumProofId(), completion);
         } else if (!completion.getProof().getId().equals(request.platinumProofId())) {
             platinumProofService.replaceCompletionProof(request.platinumProofId(), completion);
+        }
+
+        if (trocouSegundaImagem) {
+            completion.setExtraProofId(segundaImagemNova);
+            if (segundaImagemAnterior != null) {
+                // A imagem antiga so era usada aqui: grava a troca antes de apagar o arquivo.
+                completionRepository.flush();
+                platinumProofService.deleteById(segundaImagemAnterior);
+            }
         }
 
         // O jogo pode ter sido trocado: confere de novo na Steam.
