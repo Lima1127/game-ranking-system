@@ -332,7 +332,9 @@ public class CompletionUpdateService {
                 updateRequest.getStatus().name(),
                 updateRequest.getProofId(),
                 platinumProofService.getContentTypeIfExists(updateRequest.getProofId()),
-                updateRequest.getStatus() == CompletionUpdateStatus.PENDING && (ownsRequest || isAdmin)
+                updateRequest.getStatus() == CompletionUpdateStatus.PENDING && (ownsRequest || isAdmin),
+                null,
+                true
         );
     }
 

@@ -138,6 +138,8 @@ public class CompletionSubmissionService {
                     .orElseThrow(() -> new NotFoundException("Usuario nao encontrado"));
             boolean editable = details.status() == CompletionStatus.PENDING
                     && (details.userId().equals(requesterId) || requester.getRole().isStaff());
+            Completion completion = completionRepository.findById(submissionId)
+                    .orElseThrow(() -> new NotFoundException("Solicitacao nao encontrada"));
 
             return new CompletionSubmissionDetailsResponse(
                     CompletionSubmissionKind.NEW_COMPLETION,
@@ -161,7 +163,9 @@ public class CompletionSubmissionService {
                     details.status().name(),
                     details.proofId(),
                     details.proofContentType(),
-                    editable
+                    editable,
+                    completion.getExtraProofId(),
+                    completion.getCoopGroupId() != null
             );
         }
 
@@ -194,7 +198,7 @@ public class CompletionSubmissionService {
                             request.notes(),
                             List.of(),
                             List.of(),
-                            null
+                            request.extraProofId()
                     )
             );
 
