@@ -21,6 +21,8 @@ public record UpsertCompletionSubmissionRequest(
         boolean hypeParticipation,
         boolean hypeCompletedBonus,
         boolean rotativeList,
-        String notes
+        String notes,
+        // 2a imagem desejada (so em pedido de registro novo): a atual, uma nova ou null para tirar.
+        UUID extraProofId
 ) {
 }
