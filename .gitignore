@@ -52,3 +52,6 @@ backup*.sql
 
 # Gerado no build da imagem (Dockerfile copia o site React para ca)
 backend/src/main/resources/static/
+
+# Configuracao pessoal do Claude Code (permissoes da maquina de cada um): nunca vai para o Git.
+.claude/settings.local.json
